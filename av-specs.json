@@ -6407,7 +6407,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1485796": {
@@ -6423,7 +6424,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1490017": {
@@ -6438,7 +6440,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr10plus"
+      "hdr10plus",
+      "hdr"
     ]
   },
   "tt14966898": {
@@ -6461,7 +6464,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr10plus"
+      "hdr10plus",
+      "hdr"
     ]
   },
   "tt15115102": {
@@ -6475,7 +6479,8 @@
     "quality": "4K",
     "formats": [
       "dv",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1517268": {
@@ -6483,7 +6488,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1517451": {
@@ -6491,7 +6497,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt15239678": {
@@ -6500,7 +6507,8 @@
       "dv",
       "atmos",
       "imax",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt15318872": {
@@ -6524,7 +6532,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr10plus"
+      "hdr10plus",
+      "hdr"
     ]
   },
   "tt1535109": {
@@ -6532,7 +6541,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt15398776": {
@@ -6540,7 +6550,9 @@
     "formats": [
       "imax",
       "dv",
-      "hdr"
+      "hdr",
+      "hdr10plus",
+      "atmos"
     ]
   },
   "tt1542344": {
@@ -6586,7 +6598,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt15940132": {
@@ -6601,7 +6614,9 @@
     "quality": "4K",
     "formats": [
       "dv",
-      "hdr"
+      "hdr",
+      "hdr10plus",
+      "atmos"
     ]
   },
   "tt1596363": {
@@ -6615,7 +6630,8 @@
   "tt1600196": {
     "quality": "4K",
     "formats": [
-      "dv"
+      "dv",
+      "hdr"
     ]
   },
   "tt1605783": {
@@ -6636,7 +6652,8 @@
       "dv",
       "atmos",
       "imax",
-      "hdr10plus"
+      "hdr10plus",
+      "hdr"
     ]
   },
   "tt16311594": {
@@ -6652,7 +6669,9 @@
     "quality": "4K",
     "formats": [
       "dv",
-      "hdr"
+      "hdr",
+      "hdr10plus",
+      "atmos"
     ]
   },
   "tt16419074": {
@@ -6660,7 +6679,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1646971": {
@@ -6681,14 +6701,17 @@
   "tt1649419": {
     "quality": "4K",
     "formats": [
-      "dv"
+      "dv",
+      "hdr"
     ]
   },
   "tt1650062": {
     "quality": "4K",
     "formats": [
       "dv",
-      "hdr"
+      "hdr",
+      "hdr10plus",
+      "atmos"
     ]
   },
   "tt1659337": {
@@ -6702,14 +6725,16 @@
     "formats": [
       "dv",
       "hdr",
-      "hdr10plus"
+      "hdr10plus",
+      "atmos"
     ]
   },
   "tt1667889": {
     "quality": "4K",
     "formats": [
       "dv",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1668200": {
@@ -6730,7 +6755,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1683526": {
@@ -6749,7 +6775,8 @@
     "quality": "4K",
     "formats": [
       "dv",
-      "hdr"
+      "hdr",
+      "atmos"
     ]
   },
   "tt16953666": {
@@ -6792,7 +6819,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt17279496": {
@@ -6800,7 +6828,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1745960": {
@@ -6809,7 +6838,8 @@
       "dv",
       "atmos",
       "imax",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1748122": {
@@ -6824,7 +6854,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt17526714": {
@@ -6832,7 +6863,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1756855": {
@@ -6849,7 +6881,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr10plus"
+      "hdr10plus",
+      "hdr"
     ]
   },
   "tt1772341": {
@@ -6857,7 +6890,8 @@
     "formats": [
       "dv",
       "hdr",
-      "atmos"
+      "atmos",
+      "hdr10plus"
     ]
   },
   "tt1790885": {
@@ -6865,7 +6899,8 @@
     "formats": [
       "dv",
       "hdr",
-      "atmos"
+      "atmos",
+      "hdr10plus"
     ]
   },
   "tt1798709": {
@@ -6895,7 +6930,8 @@
       "dv",
       "atmos",
       "imax",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt18259538": {
@@ -6903,7 +6939,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr10plus"
+      "hdr10plus",
+      "hdr"
     ]
   },
   "tt18412256": {
@@ -6912,7 +6949,8 @@
       "dv",
       "atmos",
       "imax",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1843866": {
@@ -6921,7 +6959,8 @@
       "dv",
       "atmos",
       "imax",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1845838": {
@@ -6935,7 +6974,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt18550182": {
@@ -6965,7 +7005,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1860357": {
@@ -6973,7 +7014,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1872194": {
@@ -6987,7 +7029,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1877832": {
@@ -6995,7 +7038,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt18925334": {
@@ -7003,7 +7047,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1895587": {
@@ -7017,7 +7062,8 @@
     "quality": "4K",
     "formats": [
       "dv",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1935179": {
@@ -7030,7 +7076,8 @@
     "quality": "4K",
     "formats": [
       "dv",
-      "atmos"
+      "atmos",
+      "hdr"
     ]
   },
   "tt1950186": {
@@ -7038,7 +7085,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr10plus"
+      "hdr10plus",
+      "hdr"
     ]
   },
   "tt1951264": {
@@ -7084,7 +7132,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt1980929": {
@@ -7097,7 +7146,9 @@
     "quality": "4K",
     "formats": [
       "dv",
-      "hdr"
+      "hdr",
+      "hdr10plus",
+      "atmos"
     ]
   },
   "tt19883634": {
@@ -7118,7 +7169,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr10plus"
+      "hdr10plus",
+      "hdr"
     ]
   },
   "tt2015381": {
@@ -7127,7 +7179,8 @@
       "dv",
       "atmos",
       "imax",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt20215234": {
@@ -7135,7 +7188,8 @@
     "formats": [
       "dv",
       "atmos",
-      "hdr"
+      "hdr",
+      "hdr10plus"
     ]
   },
   "tt2024544": {
