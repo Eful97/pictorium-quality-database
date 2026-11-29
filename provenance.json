@@ -12746,5 +12746,912 @@
       ]
     },
     "strict": true
+  },
+  "tt5302918": {
+    "misses": {
+      "dv": 1
+    },
+    "strict": true
+  },
+  "tt5311514": {
+    "strict": true
+  },
+  "tt5334704": {
+    "misses": {
+      "dv": 1
+    },
+    "strict": true
+  },
+  "tt5362988": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt5363618": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt5462602": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt5463162": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt5537002": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos"
+      ]
+    },
+    "strict": true
+  },
+  "tt5580036": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt5580266": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt5606664": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt5613056": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt5648882": {
+    "misses": {
+      "dv": 1
+    },
+    "strict": true
+  },
+  "tt5649144": {
+    "misses": {
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt5715874": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt5726616": {
+    "strict": true
+  },
+  "tt5727208": {
+    "strict": true
+  },
+  "tt5950044": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt5971474": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt5990474": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt6016776": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt6019206": {
+    "strict": true
+  },
+  "tt6105098": {
+    "strict": true
+  },
+  "tt6139732": {
+    "strict": true
+  },
+  "tt6146586": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6155172": {
+    "strict": true
+  },
+  "tt6166392": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6217608": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt6263850": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "imax",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6264654": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6285944": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr10plus"
+      ]
+    },
+    "strict": true
+  },
+  "tt6320628": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "imax",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6334354": {
+    "strict": true
+  },
+  "tt6411590": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt6467266": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6473066": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt6499752": {
+    "misses": {
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt6565702": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr10plus"
+      ]
+    },
+    "strict": true
+  },
+  "tt6571548": {
+    "strict": true
+  },
+  "tt6628920": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt6644200": {
+    "strict": true
+  },
+  "tt6710474": {
+    "strict": true
+  },
+  "tt6718170": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6723592": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "imax",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6751668": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6791350": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "imax",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt6857112": {
+    "strict": true
+  },
+  "tt6857376": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr10plus"
+      ]
+    },
+    "strict": true
+  },
+  "tt6878038": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt6920084": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr10plus"
+      ]
+    },
+    "strict": true
+  },
+  "tt6933238": {
+    "strict": true
+  },
+  "tt6966692": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt7125774": {
+    "misses": {
+      "dv": 1
+    },
+    "strict": true
+  },
+  "tt7131622": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "hdr10plus"
+      ]
+    },
+    "strict": true
+  },
+  "tt7146812": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt7160372": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt7213936": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt7286456": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt7349662": {
+    "strict": true
+  },
+  "tt7395114": {
+    "strict": true
+  },
+  "tt7405458": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt7466442": {
+    "misses": {
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt7504818": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt7510222": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt7526136": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos"
+      ]
+    },
+    "strict": true
+  },
+  "tt7599146": {
+    "misses": {
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt7668870": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt7740496": {
+    "strict": true
+  },
+  "tt7772582": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt7888964": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt7937168": {
+    "misses": {
+      "dv": 1
+    },
+    "strict": true
+  },
+  "tt7978758": {
+    "misses": {
+      "dv": 1
+    },
+    "strict": true
+  },
+  "tt7979580": {
+    "strict": true
+  },
+  "tt8009428": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos"
+      ]
+    },
+    "strict": true
+  },
+  "tt8036976": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr10plus"
+      ]
+    },
+    "strict": true
+  },
+  "tt8041270": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt8045906": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8075496": {
+    "misses": {
+      "dv": 1
+    },
+    "strict": true
+  },
+  "tt8129806": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8151874": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8247470": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8290698": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8332922": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt8367814": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt8368368": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8385474": {
+    "misses": {
+      "dv": 1
+    },
+    "strict": true
+  },
+  "tt8404614": {
+    "strict": true
+  },
+  "tt8503618": {
+    "strict": true
+  },
+  "tt8535968": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8579674": {
+    "strict": true
+  },
+  "tt8589698": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt8633462": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8637428": {
+    "misses": {
+      "dv": 1,
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8652728": {
+    "strict": true
+  },
+  "tt8721424": {
+    "strict": true
+  },
+  "tt8772262": {
+    "misses": {
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8814476": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr10plus"
+      ]
+    },
+    "strict": true
+  },
+  "tt8820258": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos",
+        "hdr"
+      ]
+    },
+    "strict": true
+  },
+  "tt8847712": {
+    "misses": {
+      "atmos": 1
+    },
+    "strict": true
+  },
+  "tt8864596": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-29T09:22:12.452Z",
+    "via": "refresh",
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "dv",
+        "atmos"
+      ]
+    },
+    "strict": true
   }
 }
