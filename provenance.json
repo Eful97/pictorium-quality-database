@@ -14271,5 +14271,23 @@
     "created": true,
     "addedAt": "2026-11-29T16:31:09.500Z",
     "strict": true
+  },
+  "tt28535715": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-30T13:46:43.311Z",
+    "via": "waiting",
+    "created": true,
+    "addedAt": "2026-11-30T13:46:43.311Z",
+    "strict": true
+  },
+  "tt36823912": {
+    "source": "torrentio",
+    "verification": "declared",
+    "observedAt": "2026-11-30T13:46:43.311Z",
+    "via": "discovery",
+    "created": true,
+    "addedAt": "2026-11-30T13:46:43.311Z",
+    "strict": true
   }
 }
