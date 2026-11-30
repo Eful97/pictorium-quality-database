@@ -14275,11 +14275,18 @@
   "tt28535715": {
     "source": "torrentio",
     "verification": "declared",
-    "observedAt": "2026-11-30T13:46:43.311Z",
-    "via": "waiting",
+    "observedAt": "2026-11-30T17:42:08.244Z",
+    "via": "priority",
     "created": true,
     "addedAt": "2026-11-30T13:46:43.311Z",
-    "strict": true
+    "strict": true,
+    "previous": {
+      "quality": "4K",
+      "formats": [
+        "hdr",
+        "hdr10plus"
+      ]
+    }
   },
   "tt36823912": {
     "source": "torrentio",
