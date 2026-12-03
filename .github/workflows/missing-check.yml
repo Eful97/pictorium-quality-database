@@ -1,9 +1,9 @@
-name: Weekly missing-title check
+name: Missing-title check
 
 # Read-only: TMDB only (never Torrentio), writes no data files, only one issue.
 on:
   schedule:
-    - cron: "0 6 * * 1" # every Monday 06:00 UTC
+    - cron: "0 2 * * *" # every day 02:00 UTC, before the first update run (03:17)
   workflow_dispatch:
 
 permissions:
@@ -23,12 +23,12 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: node check-missing.mjs missing-report.md
-      - name: Update the weekly issue
+      - name: Update the missing-titles issue
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: "Titoli mancanti o scaduti (controllo settimanale)"
         run: |
-          gh label create missing-check --color FBCA04 --description "Weekly TMDB missing check" 2>/dev/null || true
+          gh label create missing-check --color FBCA04 --description "TMDB missing check" 2>/dev/null || true
           n=$(gh issue list --label missing-check --state open --json number --jq '.[0].number')
           if [ -n "$n" ]; then
             gh issue edit "$n" --body-file missing-report.md
