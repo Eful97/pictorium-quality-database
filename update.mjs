@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Weekly A/V specs updater. Low volume, serial, additive.
+// A/V specs updater. Low volume, serial, additive.
 //
 //   node update.mjs             # normal run (writes files)
 //   node update.mjs --dry-run   # at most 3 real requests, writes nothing

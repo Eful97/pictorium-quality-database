@@ -18,7 +18,7 @@ Pictorium downloads this file every 24 h and falls back to its bundled copy when
 
 Two GitHub Actions do the work. Both only use TMDB and Torrentio, and only look at movies.
 
-**Weekly update** (Mondays and Thursdays) checks a batch of titles on Torrentio and commits the changes:
+**Update** (3 times a day) checks a batch of titles on Torrentio and commits the changes:
 
 - Titles come from open `title-request` issues, the watch list, recent popular movies (including the ones found by the missing check below) and the titles checked longest ago, so every title is looked at again about every 12 weeks.
 - A new title is added only with a 4K release, or a 1080p release with Dolby Vision, HDR10+ or Atmos. Otherwise it waits on a watch list for 8 weeks, then is dropped. A new issue for it lifts that.
@@ -34,4 +34,4 @@ Other files: `provenance.json` says where each value came from and what it was b
 
 Add the repo secret `TMDB_API_KEY`.
 
-To run a workflow by hand: Actions → pick the workflow → Run workflow. For Weekly update, the default `dry_run` does 3 real requests and writes nothing.
+To run a workflow by hand: Actions → pick the workflow → Run workflow. For Update, the default `dry_run` does 3 real requests and writes nothing.

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Movies only. The weekly run checks your title and answers here, then closes the issue.
+        Movies only. The scheduled run checks your title and answers here, then closes the issue.
         A title with no 4K or HDR release yet stays on a watch list for 8 weeks.
   - type: input
     id: imdb

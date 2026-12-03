@@ -1,4 +1,4 @@
-name: Weekly update
+name: Update
 
 # Only schedule and manual runs: issue events never trigger privileged code.
 # Issue text is read by update.mjs as data (regex for an IMDb id) and is never
@@ -62,7 +62,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add av-specs.json provenance.json state.json
-            git commit -m "chore: weekly A/V specs update"
+            git commit -m "chore: A/V specs update"
             git push
           fi
       - name: Answer issues

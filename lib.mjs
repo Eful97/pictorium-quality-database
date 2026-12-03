@@ -1,4 +1,4 @@
-// Pure logic for the weekly A/V specs updater (no I/O, no network).
+// Pure logic for the A/V specs updater (no I/O, no network).
 //
 // Declared-label parser and additive merge ported from Pictorium
 // `scripts/torrentio-av-import.mjs` (parseTorrentioRecord, selectCandidate,
