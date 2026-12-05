@@ -179,7 +179,7 @@ test("plain 1080p title is admitted; catalog cursor advances; files are one line
   const f = fakeFetch({ discover: [1], imdb: { 1: "tt5000001" }, streams: { tt5000001: [{ title: "Film 1080p BluRay" }], tt0000001: [] } })
   await run({ ...base, dir, fetchImpl: f })
   assert.deepEqual(read(dir, "av-specs.json").tt5000001, { quality: "FHD", formats: [] })
-  assert.equal(read(dir, "state.json").cursor, 13)
+  assert.equal(read(dir, "state.json").cursor, 17)
   const lines = fs.readFileSync(path.join(dir, "av-specs.json"), "utf8").trim().split("\n")
   assert.equal(lines.length, 4) // { + 2 titles + }
   assert.match(lines[1], /^"tt\d+":\{.*\},$/)
