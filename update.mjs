@@ -78,7 +78,7 @@ async function discover(fetchImpl, key, now, limit) {
   return ids
 }
 
-const CATALOG_PAGES = 6
+const CATALOG_PAGES = 10
 const CATALOG_LAST_PAGE = 500 // TMDB discover limit
 
 /** Backfill: most-voted movies of all time, a rotating window of pages. Never throws. */
