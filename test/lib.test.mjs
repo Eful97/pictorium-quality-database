@@ -22,14 +22,17 @@ test("selectCandidate: nothing usable -> null", () => {
   assert.equal(selectCandidate([stream("no labels here")]), null)
 })
 
-test("admitNew: 4K, or FHD with a declared format; never CAM/HD", () => {
-  assert.equal(admitNew({ quality: "4K", formats: [] }), true)
-  assert.equal(admitNew({ quality: "FHD", formats: ["dv"] }), true)
-  assert.equal(admitNew({ quality: "FHD", formats: ["hdr"] }), false)
-  assert.equal(admitNew({ quality: "FHD", formats: [] }), false)
-  assert.equal(admitNew({ quality: "SD", formats: ["hdr10plus"] }), false)
-  assert.equal(admitNew({ quality: "HD", formats: [] }), false)
+test("admitNew: any real release; CAM/TS are ignored by the parser", () => {
+  for (const quality of ["4K", "FHD", "HD", "SD"]) assert.equal(admitNew({ quality, formats: [] }), true)
   assert.equal(admitNew(null), false)
+  assert.equal(selectCandidate([{ title: "Film CAM" }, { title: "Film HD-TS" }, { title: "Film HDCAM x264" }]), null)
+  assert.equal(selectCandidate([{ title: "Film CAM" }, { title: "Film 720p WEB" }]).quality, "HD")
+  assert.equal(selectCandidate([{ title: "Film DVDRip" }]).quality, "SD")
+  assert.equal(selectCandidate([{ title: "Cam 2018 1080p BluRay" }]).quality, "FHD")
+})
+
+test("buildNewEntry: no formats stored for HD/SD", () => {
+  assert.deepEqual(buildNewEntry({ quality: "HD", formats: ["hdr", "atmos"] }), { quality: "HD", formats: [] })
 })
 
 test("buildNewEntry drops imax and orders formats", () => {
