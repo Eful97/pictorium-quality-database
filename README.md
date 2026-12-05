@@ -20,7 +20,7 @@ Two GitHub Actions do the work. Both only use TMDB and Torrentio, and only look 
 
 **Update** (3 times a day) checks a batch of titles on Torrentio and commits the changes:
 
-- Titles come from open `title-request` issues, the watch list, recent popular movies (including the ones found by the missing check below), a rotating backfill of the most-voted movies of all time (3 TMDB pages per run, cursor in `state.json`) and the titles checked longest ago, so every title is looked at again about every 12 weeks.
+- Titles come from open `title-request` issues, the watch list, recent popular movies (including the ones found by the missing check below), a rotating backfill of the most-voted movies of all time (6 TMDB pages per run, cursor in `state.json`) and the titles checked longest ago, so every title is looked at again about every 12 weeks.
 - A new title is added with any real release (4K, 1080p, 720p, SD). Formats are stored only for 1080p and 4K. CAM/TS/telesync releases are ignored, so a title with only those (or nothing) waits on a watch list for 8 weeks, then is dropped. A new issue for it lifts that.
 - An existing title is updated to what Torrentio declares. New formats are added at once; a stored format is removed only after 2 consecutive checks without it. Quality never goes down because of one observation, and IMAX is kept.
 - Films released before 1990 need 2 separate releases declaring a format before it is stored, because old films often get fake labels from fan upscales.
