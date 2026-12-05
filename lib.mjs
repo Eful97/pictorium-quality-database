@@ -37,8 +37,10 @@ function qualityFromText(text) {
   const t = text.toLowerCase().replace(/[._\-+]+/g, " ")
   if (t.includes("2160")) return { quality: "4K", numeric: true }
   if (/\b(1080[pi]?|fhd|fullhd)\b/.test(t)) return { quality: "FHD", numeric: true }
+  // Cinema recordings are not a quality: ignored, so a CAM-only film keeps waiting for a real release.
+  if (/\b(cam|camrip|ts|hdts|hdcam|telesync|tc|telecine)\b/.test(t)) return { quality: null, numeric: false }
   if (/\b(720[pi]?|hd|hdtv)\b/.test(t)) return { quality: "HD", numeric: true }
-  if (/\b(480[pi]?|576[pi]?|sd|dvdrip|cam|ts|telesync|hdts|hdcam)\b/.test(t)) return { quality: "SD", numeric: true }
+  if (/\b(480[pi]?|576[pi]?|sd|dvdrip)\b/.test(t)) return { quality: "SD", numeric: true }
   if (tokenize(t).some((k) => k === "4k" || k === "uhd" || k.startsWith("4k") || k.startsWith("uhd"))) {
     return { quality: "4K", numeric: false }
   }
@@ -150,17 +152,17 @@ export function shouldStopOnHttpStatus(status, headers) {
 const orderedFormats = (formats) => FORMAT_ORDER.filter((f) => formats.includes(f) && ALLOWED_MERGE_FORMATS.includes(f))
 
 /**
- * A NEW title enters only with a 4K release, or an FHD release that declares
- * dv/hdr10plus/atmos. CAM/TS (SD), plain HD and unlabeled FHD wait instead.
+ * A NEW title enters with any real release (4K, FHD, HD, SD). CAM/TS are
+ * ignored by the parser, so a title with only those (or nothing) waits instead.
  */
 export function admitNew(candidate) {
-  if (!candidate) return false
-  if (candidate.quality === "4K") return true
-  return candidate.quality === "FHD" && candidate.formats.some((f) => f === "dv" || f === "hdr10plus" || f === "atmos")
+  return !!candidate
 }
 
 export function buildNewEntry(candidate) {
-  return { quality: candidate.quality, formats: orderedFormats(candidate.formats) }
+  // Formats on 720p/SD releases are mostly fake labels: not stored.
+  const low = candidate.quality === "HD" || candidate.quality === "SD"
+  return { quality: candidate.quality, formats: low ? [] : orderedFormats(candidate.formats) }
 }
 
 /**

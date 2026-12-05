@@ -160,7 +160,7 @@ test("modern film keeps the single-release rule and is marked strict-checked", a
   const f = fakeFetch({ year: { tt1000001: 2021 }, streams: { tt1000001: [{ title: "A 2160p DV" }] } })
   await run({ ...base, dir, fetchImpl: f })
   assert.deepEqual(read(dir, "av-specs.json").tt1000001.formats, ["dv"])
-  assert.equal(read(dir, "provenance.json").tt1000001.strict, true)
+  assert.equal(read(dir, "provenance.json").tt1000001.strict, undefined) // only old ids carry the mark
 })
 
 test("new classic title is admitted without an unconfirmed format", async () => {
@@ -173,3 +173,14 @@ test("new classic title is admitted without an unconfirmed format", async () => 
   assert.deepEqual(read(dir, "av-specs.json").tt5000009, { quality: "4K", formats: [] })
 })
 
+
+test("plain 1080p title is admitted; catalog cursor advances; files are one line per title", async () => {
+  const dir = setup({ tt0000001: { quality: "4K", formats: [] } }, { checked: { tt0000001: "2026-11-30" }, cursor: 7 })
+  const f = fakeFetch({ discover: [1], imdb: { 1: "tt5000001" }, streams: { tt5000001: [{ title: "Film 1080p BluRay" }], tt0000001: [] } })
+  await run({ ...base, dir, fetchImpl: f })
+  assert.deepEqual(read(dir, "av-specs.json").tt5000001, { quality: "FHD", formats: [] })
+  assert.equal(read(dir, "state.json").cursor, 10)
+  const lines = fs.readFileSync(path.join(dir, "av-specs.json"), "utf8").trim().split("\n")
+  assert.equal(lines.length, 4) // { + 2 titles + }
+  assert.match(lines[1], /^"tt\d+":\{.*\},$/)
+})

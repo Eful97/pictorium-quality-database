@@ -13,7 +13,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
-  CAPS, IMDB_ID_RE, admitNew, buildNewEntry, buildQueue, classifyFindResult, isExpired,
+  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, admitNew, buildNewEntry, buildQueue, classifyFindResult, isExpired,
   minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "./lib.mjs"
 
@@ -28,6 +28,11 @@ const readJson = (file, fallback) => {
   try { return JSON.parse(fs.readFileSync(file, "utf8")) } catch { return fallback }
 }
 const writeJson = (file, value) => fs.writeFileSync(file, JSON.stringify(value, null, 2) + "\n")
+// One line per title: valid JSON for the client, ~40% smaller, one-line git diffs.
+const writeMap = (file, map) => {
+  const rows = Object.entries(map).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`)
+  fs.writeFileSync(file, rows.length ? `{\n${rows.join(",\n")}\n}\n` : "{}\n")
+}
 
 async function get(fetchImpl, url, headers) {
   const ctrl = new AbortController()
@@ -71,6 +76,24 @@ async function discover(fetchImpl, key, now, limit) {
     }
   } catch { /* fail-closed: fewer candidates */ }
   return ids
+}
+
+const CATALOG_PAGES = 3
+const CATALOG_LAST_PAGE = 500 // TMDB discover limit
+
+/** Backfill: most-voted movies of all time, a rotating window of pages. Never throws. */
+async function discoverCatalog(fetchImpl, key, cursor) {
+  const ids = []
+  let next = cursor
+  try {
+    for (let i = 0; i < CATALOG_PAGES; i++) {
+      const res = await get(fetchImpl, `${TMDB}/discover/movie?sort_by=vote_count.desc&vote_count.gte=100&page=${next}&api_key=${encodeURIComponent(key)}`)
+      if (!res.ok) break
+      for (const m of (await res.json())?.results ?? []) if (Number.isInteger(m?.id)) ids.push(m.id)
+      next = next >= CATALOG_LAST_PAGE ? 1 : next + 1
+    }
+  } catch { /* fail-closed: fewer candidates, cursor stays where it got */ }
+  return { ids, next }
 }
 
 async function tmdbToImdb(fetchImpl, key, tmdbId) {
@@ -123,8 +146,13 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const known = new Set(Object.keys(specs))
   const discoveryIds = []
   if (!dryRun) {
-    for (const tmdbId of await discover(fetchImpl, key, now, CAPS.discovery)) {
-      if (discoveryIds.length >= CAPS.discovery * 2) break
+    const cursor = Number.isInteger(state.cursor) && state.cursor >= 1 ? state.cursor : 1
+    const catalog = await discoverCatalog(fetchImpl, key, cursor)
+    if (catalog.next !== cursor) { state.cursor = catalog.next; dirty = true }
+    const seen = new Set()
+    for (const tmdbId of [...(await discover(fetchImpl, key, now, CAPS.discovery)), ...catalog.ids]) {
+      if (discoveryIds.length >= CAPS.discovery * 2 || seen.has(tmdbId)) continue
+      seen.add(tmdbId)
       const id = await tmdbToImdb(fetchImpl, key, tmdbId)
       if (id && !known.has(id) && !state.expired[id] && !state.waiting[id]) discoveryIds.push(id)
     }
@@ -187,7 +215,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
     state.checked[id] = nowIso.slice(0, 10)
     dirty = true
-    const prov = (extra) => ({ source: "torrentio", verification: "declared", observedAt: nowIso, via, ...extra })
+    const prov = (extra) => ({ observedAt: nowIso, via, ...extra })
 
     if (specs[id]) {
       const merged = overwriteEntry(specs[id], observeTitle(streams, minReleases), provenance[id]?.misses)
@@ -213,7 +241,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       issueDone(id, "waiting")
     }
     // Movie gate passed and the strict rule applied: never queue this id as strict again.
-    if (specs[id]) provenance[id] = { ...provenance[id], strict: true }
+    if (specs[id] && Number(id.slice(2)) < LEGACY_ID_LIMIT) provenance[id] = { ...provenance[id], strict: true } // read only for old ids (strictIds)
   }
 
   if (dryRun) {
@@ -221,8 +249,8 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     return { changed: false, requests, stopped }
   }
   if (dirty) {
-    writeJson(file("av-specs.json"), specs)
-    writeJson(file("provenance.json"), provenance)
+    writeMap(file("av-specs.json"), specs)
+    writeMap(file("provenance.json"), provenance)
     writeJson(file("state.json"), state)
   }
   writeJson(file("issue-results.json"), results)
