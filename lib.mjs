@@ -306,6 +306,7 @@ export function statsBlock(specs, state) {
   for (const e of Object.values(specs)) if (e.quality in n) n[e.quality] += 1
   const waiting = Object.keys(state?.waiting ?? {}).length
   return `${STATS_START}
+- Total: ${Object.keys(specs).length}
 - 4K: ${n["4K"]}
 - Full HD: ${n.FHD}
 - HD: ${n.HD}
