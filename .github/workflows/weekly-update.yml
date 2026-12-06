@@ -63,6 +63,8 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add av-specs.json provenance.json state.json README.md
             git commit -m "chore: A/V specs update"
+            # main may have moved during the run (a merge); rebase the bot commit on top
+            git pull --rebase origin main
             git push
           fi
       - name: Answer issues
