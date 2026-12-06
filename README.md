@@ -14,6 +14,17 @@ A/V quality data for [Pictorium](https://github.com/Eful97/Pictorium) quality ba
 The file is one line per title (valid JSON, about 40% smaller than indented, one-line diffs). It means "this title exists in that quality/format somewhere", not what a given stream delivers.
 Pictorium downloads this file every 24 h and falls back to its bundled copy when unreachable.
 
+## Titles now
+
+Updated by every run that changes data.
+
+<!-- stats:start -->
+- 4K: 2039
+- Full HD: 72
+- HD: 0
+- Waiting: 6
+<!-- stats:end -->
+
 ## How it stays up to date
 
 Two GitHub Actions do the work. Both only use TMDB and Torrentio, and only look at movies.

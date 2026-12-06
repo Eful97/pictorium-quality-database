@@ -294,3 +294,30 @@ export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], s
   push([...known].sort(byOldestChecked(checked)), "refresh", caps.refresh)
   return queue
 }
+
+// ---- README counter ---------------------------------------------------------
+
+export const STATS_START = "<!-- stats:start -->"
+export const STATS_END = "<!-- stats:end -->"
+
+/** Counter block shown in the README: titles per quality, plus the watch list. */
+export function statsBlock(specs, state) {
+  const n = { "4K": 0, FHD: 0, HD: 0 }
+  for (const e of Object.values(specs)) if (e.quality in n) n[e.quality] += 1
+  const waiting = Object.keys(state?.waiting ?? {}).length
+  return `${STATS_START}
+- 4K: ${n["4K"]}
+- Full HD: ${n.FHD}
+- HD: ${n.HD}
+- Waiting: ${waiting}
+${STATS_END}`
+}
+
+/** Replaces the block between the markers; returns the text unchanged when they are missing. */
+export function applyStats(readme, block) {
+  const a = readme.indexOf(STATS_START)
+  const b = readme.indexOf(STATS_END)
+  if (a < 0 || b < a) return readme
+  const eol = readme.includes("\r\n") ? "\r\n" : "\n"
+  return readme.slice(0, a) + block.replace(/\n/g, eol) + readme.slice(b + STATS_END.length)
+}

@@ -184,3 +184,14 @@ test("plain 1080p title is admitted; catalog cursor advances; files are one line
   assert.equal(lines.length, 4) // { + 2 titles + }
   assert.match(lines[1], /^"tt\d+":\{.*\},$/)
 })
+
+test("a run that changes data refreshes the README counter", async () => {
+  const dir = setup({ tt0000001: { quality: "4K", formats: [] } }, { checked: { tt0000001: "2026-11-30" } })
+  fs.writeFileSync(path.join(dir, "README.md"), ["# x", "<!-- stats:start -->", "old", "<!-- stats:end -->", ""].join("\n"))
+  const f = fakeFetch({ discover: [1], imdb: { 1: "tt5000001" }, streams: { tt5000001: [{ title: "Film 1080p" }], tt0000001: [] } })
+  await run({ ...base, dir, fetchImpl: f })
+  const readme = fs.readFileSync(path.join(dir, "README.md"), "utf8")
+  assert.match(readme, /- 4K: 1/)
+  assert.match(readme, /- Full HD: 1/)
+  assert.doesNotMatch(readme, /old/)
+})

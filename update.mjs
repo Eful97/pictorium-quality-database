@@ -13,7 +13,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
-  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, admitNew, buildNewEntry, buildQueue, classifyFindResult, isExpired,
+  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, classifyFindResult, isExpired,
   minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "./lib.mjs"
 
@@ -252,6 +252,11 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     writeMap(file("av-specs.json"), specs)
     writeMap(file("provenance.json"), provenance)
     writeJson(file("state.json"), state)
+    try { // README counter; skipped when the file or its markers are missing
+      const readme = fs.readFileSync(file("README.md"), "utf8")
+      const next = applyStats(readme, statsBlock(specs, state))
+      if (next !== readme) fs.writeFileSync(file("README.md"), next)
+    } catch { /* no README here */ }
   }
   writeJson(file("issue-results.json"), results)
   if (stopped) log(`::warning::stopped on HTTP ${stopped}; progress kept, remaining work next run`)
