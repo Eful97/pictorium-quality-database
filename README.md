@@ -19,9 +19,9 @@ Pictorium downloads this file every 24 h and falls back to its bundled copy when
 Updated by every run that changes data.
 
 <!-- stats:start -->
-- Total: 2111
-- 4K: 2039
-- Full HD: 72
+- Total: 2262
+- 4K: 2159
+- Full HD: 103
 - HD: 0
 - Waiting: 6
 <!-- stats:end -->
