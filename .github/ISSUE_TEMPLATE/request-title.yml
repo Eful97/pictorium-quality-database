@@ -1,5 +1,5 @@
 name: Request a title
-description: Ask for a movie's 4K / HDR / Dolby Vision / Atmos badges to be added or refreshed
+description: Ask for a movie to be added or refreshed
 title: "Title request"
 labels: ["title-request"]
 body:
@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Movies only. The scheduled run checks your title and answers here, then closes the issue.
-        A title with no 4K or HDR release yet stays on a watch list for 8 weeks.
+        A title with no real release yet (only cinema recordings) stays on a watch list for 8 weeks.
   - type: input
     id: imdb
     attributes:

@@ -1,22 +1,8 @@
 # Pictorium Quality Database
 
-A/V quality data for [Pictorium](https://github.com/Eful97/Pictorium) quality badges.
-
-`av-specs.json` maps an IMDb id to the best known quality and A/V formats:
-
-```json
-{ "tt15239678": { "quality": "4K", "formats": ["dv", "atmos", "hdr"] } }
-```
-
-- `quality`: `4K` | `FHD` | `HD` | `SD`
-- `formats`: any of `dv`, `hdr`, `hdr10plus`, `atmos`, `imax`
-
-The file is one line per title (valid JSON, about 40% smaller than indented, one-line diffs). It means "this title exists in that quality/format somewhere", not what a given stream delivers.
-Pictorium downloads this file every 24 h and falls back to its bundled copy when unreachable.
+A free, open database of video and audio quality for movies: **4K / Full HD / HD**, plus **Dolby Vision, HDR, HDR10+, Dolby Atmos and IMAX** flags. It feeds the quality badges of [Pictorium](https://github.com/Eful97/Pictorium), and anyone can use it.
 
 ## Titles now
-
-Updated by every run that changes data.
 
 <!-- stats:start -->
 - Total: 2111
@@ -26,24 +12,56 @@ Updated by every run that changes data.
 - Waiting: 6
 <!-- stats:end -->
 
+*Waiting* = titles with no real release yet (only cinema recordings, or nothing), checked again later. The numbers update with every run that changes data.
+
+## Use it
+
+One JSON file, keyed by IMDb id:
+
+```
+https://raw.githubusercontent.com/Eful97/pictorium-quality-database/main/av-specs.json
+```
+
+```json
+{ "tt15239678": { "quality": "4K", "formats": ["dv", "atmos", "hdr"] } }
+```
+
+- `quality`: `4K`, `FHD`, `HD` or `SD`
+- `formats`: any of `dv`, `hdr`, `hdr10plus`, `atmos`, `imax`
+
+It says "this title exists in that quality somewhere", not what one particular stream delivers. Formats are only stored for 1080p and 4K releases.
+
+## License and attribution
+
+Free to use for any purpose, including commercial, under [CC BY 4.0](LICENSE). **You must credit the source** and link to this repository:
+
+> Data from [Pictorium Quality Database](https://github.com/Eful97/pictorium-quality-database), CC BY 4.0
+
+If you changed the data, say so.
+
+## Missing a title?
+
+[Open a title request](https://github.com/Eful97/pictorium-quality-database/issues/new?template=request-title.yml) with its IMDb id. The next run checks it and answers on the issue. Movies only.
+
 ## How it stays up to date
 
-Two GitHub Actions do the work. Both only use TMDB and Torrentio, and only look at movies.
+<details>
+<summary>Details</summary>
 
-**Update** (3 times a day) checks a batch of titles on Torrentio and commits the changes:
+Two GitHub Actions do the work, using only TMDB and Torrentio, on movies only.
 
-- Titles come from open `title-request` issues, the watch list, recent popular movies (including the ones found by the missing check below), a rotating backfill of the most-voted movies of all time (10 TMDB pages per run, cursor in `state.json`) and the titles checked longest ago, so every title is looked at again about every 12 weeks.
-- A new title is added with any real release (4K, 1080p, 720p, SD). Formats are stored only for 1080p and 4K. CAM/TS/telesync releases are ignored, so a title with only those (or nothing) waits on a watch list for 8 weeks, then is dropped. A new issue for it lifts that.
-- An existing title is updated to what Torrentio declares. New formats are added at once; a stored format is removed only after 2 consecutive checks without it. Quality never goes down because of one observation, and IMAX is kept.
-- Films released before 1990 need 2 separate releases declaring a format before it is stored, because old films often get fake labels from fan upscales.
-- Requests go one at a time. If Torrentio blocks the run (401/403/429), progress is kept and the run ends red, so you get an email.
+**Update** (several times a day) checks a batch of titles on Torrentio and commits the changes.
 
-**Missing-title check** (daily, before the first update run) writes no data. It opens or updates one issue with the label `missing-check`, listing popular movies not tracked yet and titles not checked for over 12 weeks. Titles listed in `missing-ignore.json` are skipped.
+- **Which titles:** open requests, the waiting list, recent popular movies, a rotating backfill of the most-voted movies of all time, and the titles checked longest ago (every title is rechecked about every 12 weeks).
+- **New titles:** added with any real release (4K, 1080p, 720p, SD). Cinema recordings (CAM, TS, telesync) are ignored. A title with nothing else waits 8 weeks on the watch list, then is dropped, unless someone requests it again.
+- **Existing titles:** quality only goes up, never down on one observation. A new format is added at once, a stored one is removed after 2 checks in a row without it. IMAX is kept.
+- **Old films:** before 1990 a format needs 2 separate releases declaring it, because fan upscales often carry fake labels.
+- **Rate limit:** requests go one at a time. If Torrentio blocks the run (401/403/429) progress is kept and the run ends red.
 
-Other files: `provenance.json` says when each title was last observed, how it was found, and what its value was before the last change (every value is a label declared by a Torrentio release). `state.json` keeps the watch list and the last check dates.
+**Missing-title check** (daily) writes no data. It opens or updates one issue labelled `missing-check` listing popular movies not tracked yet. Titles in `missing-ignore.json` are skipped.
 
-## Setup
+**Other files:** `provenance.json` records when each title was last observed and what it was before its last change. `state.json` holds the waiting list and the check dates.
 
-Add the repo secret `TMDB_API_KEY`.
+**Setup:** add the repo secret `TMDB_API_KEY`. To run by hand: Actions, pick the workflow, Run workflow. Update's default `dry_run` makes 3 real requests and writes nothing.
 
-To run a workflow by hand: Actions → pick the workflow → Run workflow. For Update, the default `dry_run` does 3 real requests and writes nothing.
+</details>
