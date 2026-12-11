@@ -1,11 +1,13 @@
 name: Update series
 
-# Manual runs only: series are added in bursts. Shares the concurrency group of
-# the movie workflow, so the two queue and never run together. Issue events
-# never trigger privileged code.
+# Schedule (offset from the movie workflow) plus manual bursts. Shares the
+# concurrency group of the movie workflow, so the two queue and never run
+# together. Issue events never trigger privileged code.
 # Issue text is read by update.mjs as data (regex for an IMDb id) and is never
 # interpolated into a shell step.
 on:
+  schedule:
+    - cron: "17 7,15,23 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -13,7 +15,7 @@ on:
         type: boolean
         default: false
       max_titles:
-        description: "Stop after this many titles (about 2 s each; the job stops at 90 minutes)"
+        description: "Stop after this many titles (about 2 s each; the job stops at 90 minutes). Scheduled runs use 400"
         type: string
         default: "1000"
       boost:
@@ -62,8 +64,8 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
-          BOOST: ${{ inputs.boost }}
-          MAX_REQUESTS: ${{ inputs.max_titles }}
+          BOOST: ${{ inputs.boost || '1' }}
+          MAX_REQUESTS: ${{ inputs.max_titles || '400' }}
         run: node update.mjs
       - name: Commit
         if: ${{ !inputs.dry_run }}
