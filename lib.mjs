@@ -128,9 +128,9 @@ export function classifyFindResult(json) {
   return "unknown"
 }
 
-/** Release year from a TMDB /find result (first movie hit), or null. */
+/** Release year from a TMDB /find result (first movie or series hit), or null. */
 export function releaseYear(json) {
-  const d = json?.movie_results?.[0]?.release_date
+  const d = json?.movie_results?.[0]?.release_date ?? json?.tv_results?.[0]?.first_air_date
   const y = typeof d === "string" ? Number(d.slice(0, 4)) : NaN
   return Number.isInteger(y) && y > 1800 ? y : null
 }

@@ -13,7 +13,7 @@ const MESSAGES = {
   updated: (id) => `\`${id}\` was updated with newly found formats. Pictorium instances pick it up within 24 hours.`,
   present: (id) => `\`${id}\` is already covered, nothing new was found.`,
   waiting: (id) => `No 4K or HDR release was found for \`${id}\` yet. It stays on the watch list and is re-checked every week for 8 weeks, no need to reopen this issue.`,
-  "not-movie": (id) => `\`${id}\` is not a movie TMDB can confirm. Only movies are supported.`,
+  "not-movie": (id) => `\`${id}\` is not a movie or series TMDB can confirm.`,
   invalid: () => "No valid IMDb id (like `tt1234567`) was found in the form. Please open a new request.",
 }
 const NOT_PLANNED = new Set(["not-movie", "invalid"])

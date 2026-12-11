@@ -16,7 +16,7 @@ function setup(specs, state = {}, prov = {}) {
 }
 const read = (dir, n) => JSON.parse(fs.readFileSync(path.join(dir, n), "utf8"))
 
-/** Routes by URL. `streams[id]` = array | status number; `kind[id]` = movie|series. */
+/** Routes by URL. `streams[id]` = array | status number; `kind[id]` = movie|series|ambiguous. */
 function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb = {}, year = {}, log = [] } = {}) {
   return async (url) => {
     log.push(url)
@@ -24,13 +24,14 @@ function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb =
     let m
     if (url.includes("api.github.com")) return json(issues)
     if (url.includes("/discover/movie")) return json({ results: discover.map((id) => ({ id })) })
-    if ((m = url.match(/\/movie\/(\d+)\/external_ids/))) return json({ imdb_id: imdb[m[1]] ?? null })
+    if (url.includes("/discover/tv")) return json({ results: [] })
+    if ((m = url.match(/\/(?:movie|tv)\/(\d+)\/external_ids/))) return json({ imdb_id: imdb[m[1]] ?? null })
     if ((m = url.match(/\/find\/(tt\d+)/))) {
       const k = kind[m[1]] ?? "movie"
       const rd = year[m[1]] ? { release_date: `${year[m[1]]}-06-01` } : {}
-      return json({ movie_results: k === "movie" ? [rd] : [], tv_results: k === "series" ? [{}] : [] })
+      return json({ movie_results: k === "movie" || k === "ambiguous" ? [rd] : [], tv_results: k === "series" || k === "ambiguous" ? [{ first_air_date: "2025-03-30" }] : [] })
     }
-    if ((m = url.match(/\/stream\/movie\/(tt\d+)\.json/))) {
+    if ((m = url.match(/\/stream\/(?:movie\/|series\/)(tt\d+)(?:%3A1%3A1)?\.json/))) {
       const s = streams[m[1]] ?? []
       return typeof s === "number" ? new Response("x", { status: s }) : json({ streams: s })
     }
@@ -87,7 +88,7 @@ test("issue flow: results for added, present, not-movie, invalid; curated entry 
     { number: 6, pull_request: {}, body: "### IMDb id or link\n\ntt9999999" },
   ]
   const f = fakeFetch({
-    issues, kind: { tt5000003: "series" },
+    issues, kind: { tt5000003: "ambiguous" },
     streams: { tt5000001: [{ title: "X 2160p" }], tt0000008: [{ title: "X 2160p HDR10+" }] },
   })
   await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
@@ -97,7 +98,7 @@ test("issue flow: results for added, present, not-movie, invalid; curated entry 
   assert.equal(specs.tt0000008.quality, "4K")
   assert.deepEqual(specs.tt0000008.formats, ["hdr10plus"])
   assert.deepEqual(read(dir, "provenance.json").tt0000008.previous, { quality: "FHD", formats: ["dv"] })
-  assert.equal(read(dir, "state.json").skip.tt5000003, "series")
+  assert.equal(read(dir, "state.json").skip.tt5000003, "ambiguous")
 })
 
 test("429 stops the run, keeps earlier progress, leaves the rest of the issues open", async () => {
@@ -194,4 +195,15 @@ test("a run that changes data refreshes the README counter", async () => {
   assert.match(readme, /- 4K: 1/)
   assert.match(readme, /- Full HD: 1/)
   assert.doesNotMatch(readme, /old/)
+})
+
+test("series: queried via first episode and added; old series skip is lifted", async () => {
+  const dir = setup({}, { skip: { tt5000004: "series" } })
+  const log = []
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
+  const f = fakeFetch({ issues, kind: { tt5000004: "series" }, streams: { tt5000004: [{ title: "Show S01E01 2160p HDR" }] }, log })
+  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
+  assert.ok(log.some((u) => u.includes("/stream/series/tt5000004%3A1%3A1.json")))
+  assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "4K", formats: ["hdr"] })
+  assert.equal(read(dir, "state.json").skip.tt5000004, undefined)
 })

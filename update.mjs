@@ -61,14 +61,17 @@ async function loadIssues(fetchImpl, env) {
   }
 }
 
-/** Resolves recent popular movies to IMDb ids (TMDB). Never throws. */
-async function discover(fetchImpl, key, now, limit) {
+// TMDB date field per media type: movies have a release date, series a first air date.
+const DATE_FIELD = { movie: "primary_release_date", tv: "first_air_date" }
+
+/** Recent popular movies or series (TMDB ids). Never throws. */
+async function discover(fetchImpl, key, now, limit, type = "movie") {
   const ids = []
   const from = new Date(now - 90 * DAY).toISOString().slice(0, 10)
   const to = new Date(now).toISOString().slice(0, 10)
   try {
     for (const page of [1, 2]) {
-      const res = await get(fetchImpl, `${TMDB}/discover/movie?primary_release_date.gte=${from}&primary_release_date.lte=${to}&sort_by=popularity.desc&page=${page}&api_key=${encodeURIComponent(key)}`)
+      const res = await get(fetchImpl, `${TMDB}/discover/${type}?${DATE_FIELD[type]}.gte=${from}&${DATE_FIELD[type]}.lte=${to}&sort_by=popularity.desc&page=${page}&api_key=${encodeURIComponent(key)}`)
       if (!res.ok) break
       const json = await res.json()
       for (const m of json?.results ?? []) if (Number.isInteger(m?.id)) ids.push(m.id)
@@ -81,13 +84,13 @@ async function discover(fetchImpl, key, now, limit) {
 const CATALOG_PAGES = 10
 const CATALOG_LAST_PAGE = 500 // TMDB discover limit
 
-/** Backfill: most-voted movies of all time, a rotating window of pages. Never throws. */
-async function discoverCatalog(fetchImpl, key, cursor) {
+/** Backfill: most-voted movies or series of all time, a rotating window of pages. Never throws. */
+async function discoverCatalog(fetchImpl, key, cursor, type = "movie") {
   const ids = []
   let next = cursor
   try {
     for (let i = 0; i < CATALOG_PAGES; i++) {
-      const res = await get(fetchImpl, `${TMDB}/discover/movie?sort_by=vote_count.desc&vote_count.gte=100&page=${next}&api_key=${encodeURIComponent(key)}`)
+      const res = await get(fetchImpl, `${TMDB}/discover/${type}?sort_by=vote_count.desc&vote_count.gte=100&page=${next}&api_key=${encodeURIComponent(key)}`)
       if (!res.ok) break
       for (const m of (await res.json())?.results ?? []) if (Number.isInteger(m?.id)) ids.push(m.id)
       next = next >= CATALOG_LAST_PAGE ? 1 : next + 1
@@ -96,9 +99,9 @@ async function discoverCatalog(fetchImpl, key, cursor) {
   return { ids, next }
 }
 
-async function tmdbToImdb(fetchImpl, key, tmdbId) {
+async function tmdbToImdb(fetchImpl, key, tmdbId, type = "movie") {
   try {
-    const res = await get(fetchImpl, `${TMDB}/movie/${tmdbId}/external_ids?api_key=${encodeURIComponent(key)}`)
+    const res = await get(fetchImpl, `${TMDB}/${type}/${tmdbId}/external_ids?api_key=${encodeURIComponent(key)}`)
     if (!res.ok) return null
     const id = (await res.json())?.imdb_id
     return typeof id === "string" && IMDB_ID_RE.test(id) ? id : null
@@ -116,14 +119,16 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   }
   const specs = readJson(file("av-specs.json"), null)
   if (!specs || typeof specs !== "object") throw new Error("av-specs.json unreadable")
+  let dirty = false
   const state = { waiting: {}, checked: {}, skip: {}, expired: {}, ...readJson(file("state.json"), {}) }
+  // Series used to be skipped; they are supported now, so lift the old skips.
+  for (const id of Object.keys(state.skip)) if (state.skip[id] === "series") { delete state.skip[id]; dirty = true }
   const provenance = readJson(file("provenance.json"), {})
   const nowIso = new Date(now).toISOString()
   const results = []
   const budget = dryRun ? DRY_LIMIT : Infinity
   let requests = 0
   let stopped = null
-  let dirty = false
 
   // 1. Issues -> ids (already-4K and invalid ones are answered without network).
   const issueIds = []
@@ -147,13 +152,24 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const discoveryIds = []
   if (!dryRun) {
     const cursor = Number.isInteger(state.cursor) && state.cursor >= 1 ? state.cursor : 1
+    const tvCursor = Number.isInteger(state.tvCursor) && state.tvCursor >= 1 ? state.tvCursor : 1
     const catalog = await discoverCatalog(fetchImpl, key, cursor)
+    const tvCatalog = await discoverCatalog(fetchImpl, key, tvCursor, "tv")
     if (catalog.next !== cursor) { state.cursor = catalog.next; dirty = true }
+    if (tvCatalog.next !== tvCursor) { state.tvCursor = tvCatalog.next; dirty = true }
+    const tagged = (type, ids) => ids.map((id) => ({ type, id }))
+    const candidates = [
+      ...tagged("movie", await discover(fetchImpl, key, now, CAPS.discovery)),
+      ...tagged("tv", await discover(fetchImpl, key, now, CAPS.discovery, "tv")),
+      ...tagged("movie", catalog.ids),
+      ...tagged("tv", tvCatalog.ids),
+    ]
     const seen = new Set()
-    for (const tmdbId of [...(await discover(fetchImpl, key, now, CAPS.discovery)), ...catalog.ids]) {
-      if (discoveryIds.length >= CAPS.discovery * 2 || seen.has(tmdbId)) continue
-      seen.add(tmdbId)
-      const id = await tmdbToImdb(fetchImpl, key, tmdbId)
+    for (const { type, id: tmdbId } of candidates) {
+      const tag = `${type}:${tmdbId}`
+      if (discoveryIds.length >= CAPS.discovery * 2 || seen.has(tag)) continue
+      seen.add(tag)
+      const id = await tmdbToImdb(fetchImpl, key, tmdbId, type)
       if (id && !known.has(id) && !state.expired[id] && !state.waiting[id]) discoveryIds.push(id)
     }
   }
@@ -174,7 +190,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     if (requests > 0) await sleep(SPACING_MS)
     requests += 1
 
-    // Authoritative TMDB gate: movies only.
+    // Authoritative TMDB gate: movies and series (ambiguous/unknown ids are skipped).
     let kind = "unknown"
     let year = null
     try {
@@ -186,7 +202,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       }
       else { log(`tmdb find ${id}: ${res.status}`); continue }
     } catch { continue }
-    if (kind !== "movie") {
+    if (kind !== "movie" && kind !== "series") {
       state.skip[id] = kind
       delete state.waiting[id]
       issueDone(id, "not-movie")
@@ -196,7 +212,9 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
 
     let streams = null
     try {
-      const res = await get(fetchImpl, `${TORRENTIO}/stream/movie/${encodeURIComponent(id)}.json`)
+      // A series is represented by its first episode (the series id itself has no streams).
+      const streamPath = kind === "series" ? `series/${encodeURIComponent(`${id}:1:1`)}` : `movie/${encodeURIComponent(id)}`
+      const res = await get(fetchImpl, `${TORRENTIO}/stream/${streamPath}.json`)
       log(`torrentio ${id}: ${res.status}`)
       if (shouldStopOnHttpStatus(res.status, res.headers)) { stopped = res.status; break }
       if (res.ok) {

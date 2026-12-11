@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // check-missing.mjs — read-only report (TMDB only, never Torrentio, writes no data):
-//   1. recent popular movies not tracked anywhere (specs, waiting, expired, skip)
+//   1. recent popular movies and series not tracked anywhere (specs, waiting, expired, skip)
 //   2. tracked titles whose last check is older than OVERDUE_WEEKS (or never checked)
 // `missing-ignore.json` ({ "tt…": "reason" }) silences a title.
 //
@@ -76,16 +76,18 @@ async function main() {
   const to = new Date(now).toISOString().slice(0, 10)
 
   const movies = []
-  for (const page of [1, 2, 3]) {
-    const json = await tmdb(`${TMDB}/discover/movie?primary_release_date.gte=${from}&primary_release_date.lte=${to}&sort_by=popularity.desc&page=${page}&api_key=${encodeURIComponent(key)}`)
-    if (!json) { console.error("TMDB discover failed; aborting"); process.exit(1) }
-    for (const m of json.results ?? []) if (Number.isInteger(m?.id)) movies.push(m)
+  for (const [type, dateField] of [["movie", "primary_release_date"], ["tv", "first_air_date"]]) {
+    for (const page of [1, 2, 3]) {
+      const json = await tmdb(`${TMDB}/discover/${type}?${dateField}.gte=${from}&${dateField}.lte=${to}&sort_by=popularity.desc&page=${page}&api_key=${encodeURIComponent(key)}`)
+      if (!json) { console.error("TMDB discover failed; aborting"); process.exit(1) }
+      for (const m of json.results ?? []) if (Number.isInteger(m?.id)) movies.push({ ...m, type, title: m.title ?? m.name, release_date: m.release_date ?? m.first_air_date })
+    }
   }
 
   const found = []
   let failed = 0
   for (const m of movies) {
-    const ext = await tmdb(`${TMDB}/movie/${m.id}/external_ids?api_key=${encodeURIComponent(key)}`)
+    const ext = await tmdb(`${TMDB}/${m.type}/${m.id}/external_ids?api_key=${encodeURIComponent(key)}`)
     if (!ext) failed += 1
     else if (ext.imdb_id) found.push({ id: ext.imdb_id, title: m.title, year: m.release_date?.slice(0, 4) })
   }
