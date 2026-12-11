@@ -235,23 +235,30 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
 
     let streams = null
     try {
-      // A series is rated on episode 1 of its middle season (the series id itself has no streams).
-      let streamPath = `movie/${encodeURIComponent(id)}`
+      // A series is rated on episode 1 of its middle season (the series id itself has no streams);
+      // when that gives no real release, season 1 episode 1 is tried too.
+      let paths = [`movie/${encodeURIComponent(id)}`]
       if (kind === "series") {
         let seasons = null
         try {
           const r = await get(fetchImpl, `${TMDB}/tv/${tvId}?api_key=${encodeURIComponent(key)}`)
           if (r.ok) seasons = (await r.json())?.number_of_seasons
         } catch { /* fall back to season 1 */ }
-        streamPath = `series/${encodeURIComponent(`${id}:${middleSeason(seasons)}:1`)}`
+        const seasonsToTry = [...new Set([middleSeason(seasons), 1])]
+        paths = seasonsToTry.map((n) => `series/${encodeURIComponent(`${id}:${n}:1`)}`)
       }
-      const res = await get(fetchImpl, `${TORRENTIO}/stream/${streamPath}.json`)
-      log(`torrentio ${id}: ${res.status}`)
-      if (shouldStopOnHttpStatus(res.status, res.headers)) { stopped = res.status; break }
-      if (res.ok) {
+      for (const streamPath of paths) {
+        const res = await get(fetchImpl, `${TORRENTIO}/stream/${streamPath}.json`)
+        log(`torrentio ${id}: ${res.status}`)
+        if (shouldStopOnHttpStatus(res.status, res.headers)) { stopped = res.status; break }
+        if (!res.ok) continue
         const body = await res.json()
-        streams = Array.isArray(body?.streams) ? body.streams : null
+        const found = Array.isArray(body?.streams) ? body.streams : null
+        if (!found) continue
+        streams = found
+        if (selectCandidate(found)) break
       }
+      if (stopped) break
     } catch { streams = null }
     if (!streams) continue // transient failure: leave issue open, retry next run
 

@@ -32,8 +32,8 @@ function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb =
       const rd = year[m[1]] ? { release_date: `${year[m[1]]}-06-01` } : {}
       return json({ movie_results: k === "movie" || k === "ambiguous" ? [rd] : [], tv_results: k === "series" || k === "ambiguous" ? [{ id: 777, first_air_date: "2025-03-30" }] : [] })
     }
-    if ((m = url.match(/\/stream\/(?:movie\/|series\/)(tt\d+)(?:%3A\d+%3A1)?\.json/))) {
-      const s = streams[m[1]] ?? []
+    if ((m = url.match(/\/stream\/(?:movie\/|series\/)(tt\d+)(?:%3A(\d+)%3A1)?\.json/))) {
+      const s = (m[2] === "1" && streams[`${m[1]}:1`]) || streams[m[1]] || []
       return typeof s === "number" ? new Response("x", { status: s }) : json({ streams: s })
     }
     throw new Error(`unexpected ${url}`)
@@ -207,6 +207,25 @@ test("series: queried via episode 1 of the middle season (4 seasons -> 2) and ad
   assert.ok(log.some((u) => u.includes("/stream/series/tt5000004%3A2%3A1.json")))
   assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "4K", formats: ["hdr"] })
   assert.equal(read(dir, "state.json").skip.tt5000004, undefined)
+})
+
+test("series: no release on the middle season -> falls back to S01E01", async () => {
+  const dir = setup({}, { skip: { tt5000004: "series" } })
+  const log = []
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
+  const f = fakeFetch({ issues, kind: { tt5000004: "series" }, streams: { tt5000004: [{ title: "Show CAM" }], "tt5000004:1": [{ title: "Show S01E01 1080p" }] }, log })
+  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
+  assert.ok(log.some((u) => u.includes("tt5000004%3A2%3A1")) && log.some((u) => u.includes("tt5000004%3A1%3A1")))
+  assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "FHD", formats: [] })
+})
+
+test("series: a release on the middle season skips the S01E01 request", async () => {
+  const dir = setup({}, { skip: { tt5000004: "series" } })
+  const log = []
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
+  const f = fakeFetch({ issues, kind: { tt5000004: "series" }, streams: { tt5000004: [{ title: "Show 1080p" }] }, log })
+  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
+  assert.ok(!log.some((u) => u.includes("tt5000004%3A1%3A1")))
 })
 
 test("MEDIA=tv discovers only series, MEDIA=movie only movies", async () => {
