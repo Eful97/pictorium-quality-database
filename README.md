@@ -68,7 +68,7 @@ Three GitHub Actions do the work, using only TMDB and Torrentio.
 - **Old films:** before 1990 a format needs 2 separate releases declaring it, because fan upscales often carry fake labels.
 - **Rate limit:** requests go one at a time. If Torrentio blocks the run (401/403/429) progress is kept and the run ends red.
 
-**Missing-title check** (daily) writes no data. It opens or updates one issue labelled `missing-check` listing popular movies not tracked yet. Titles in `missing-ignore.json` are skipped.
+**Missing-title check** (daily) writes no data. It opens or updates two issues, one for movies (label `missing-check`) and one for TV series (label `missing-check-series`), each listing popular titles not tracked yet and titles not checked for over 12 weeks. Titles in `missing-ignore.json` are skipped.
 
 **Other files:** `provenance.json` records when each title was last observed and what it was before its last change. `state.json` holds the waiting list and the check dates.
 

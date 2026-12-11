@@ -35,22 +35,26 @@ export function findOverdue(specs, checked = {}, ignore = {}, now = Date.now()) 
   return out.sort((a, b) => (a.checked ?? "") < (b.checked ?? "") ? -1 : (a.checked ?? "") > (b.checked ?? "") ? 1 : a.id < b.id ? -1 : 1)
 }
 
-export function renderReport({ date, missing, overdue, failed, total, series = 0 }) {
-  const link = ({ id, title, year, type }) => `[${title ?? id}${year || type === "tv" ? ` (${[year, type === "tv" ? "serie" : null].filter(Boolean).join(", ")})` : ""}](https://www.imdb.com/title/${id}/) \`${id}\``
-  const lines = [`Ultimo controllo: ${date} (${total} titoli popolari recenti controllati su TMDB: ${total - series} film, ${series} serie)`, ""]
+// One report per kind (movies / series), each posted to its own issue.
+const WORDS = { movie: { noun: "film", untracked: "non tracciati", checked: "controllati", overdue: "non controllati" }, tv: { noun: "serie", untracked: "non tracciate", checked: "controllate", overdue: "non controllate" } }
+
+export function renderReport({ date, missing, overdue, failed, total, kind = "movie" }) {
+  const w = WORDS[kind]
+  const link = ({ id, title, year }) => `[${title ?? id}${year ? ` (${year})` : ""}](https://www.imdb.com/title/${id}/) \`${id}\``
+  const lines = [`Ultimo controllo: ${date} (${total} ${w.noun} popolari recenti ${w.checked} su TMDB)`, ""]
   if (!missing.length && !overdue.length) lines.push("Tutto coperto e aggiornato.")
   if (missing.length) {
-    lines.push(`**${missing.length} titoli popolari non tracciati:**`, "")
+    lines.push(`**${missing.length} ${w.noun} popolari ${w.untracked}:**`, "")
     for (const m of missing) lines.push(`- ${link(m)}`)
     lines.push("")
   }
   if (overdue.length) {
-    lines.push(`**${overdue.length} titoli non controllati da più di ${OVERDUE_WEEKS} settimane:**`, "")
+    lines.push(`**${overdue.length} ${w.noun} ${w.overdue} da più di ${OVERDUE_WEEKS} settimane:**`, "")
     for (const o of overdue.slice(0, 50)) lines.push(`- \`${o.id}\` — ${o.checked ?? "mai controllato"}`)
     if (overdue.length > 50) lines.push(`- … e altri ${overdue.length - 50}`)
     lines.push("")
   }
-  if (failed) lines.push(`Non risolti su TMDB: ${failed} titoli`)
+  if (failed) lines.push(`Non risolti su TMDB: ${failed} ${w.noun}`)
   return `${lines.join("\n").trimEnd()}\n`
 }
 
@@ -85,20 +89,30 @@ async function main() {
   }
 
   const found = []
-  let failed = 0
+  const failedBy = { movie: 0, tv: 0 }
   for (const m of movies) {
     const ext = await tmdb(`${TMDB}/${m.type}/${m.id}/external_ids?api_key=${encodeURIComponent(key)}`)
-    if (!ext) failed += 1
+    if (!ext) failedBy[m.type] += 1
     else if (ext.imdb_id) found.push({ id: ext.imdb_id, title: m.title, year: m.release_date?.slice(0, 4), type: m.type })
   }
+  const failed = failedBy.movie + failedBy.tv
   if (failed > movies.length * 0.2) { console.error(`TMDB lookup failed for ${failed}/${movies.length}; aborting`); process.exit(1) }
 
   const ids = new Set(findMissing(found.map((f) => f.id), trackedIds(specs, state), ignore))
   const missing = found.filter((f) => ids.delete(f.id))
-  const report = renderReport({ date: to, missing, overdue: findOverdue(specs, state.checked, ignore, now), failed, total: movies.length, series: movies.filter((m) => m.type === "tv").length })
-  fs.writeFileSync(process.argv[2] ?? "missing-report.md", report, "utf8")
+  const overdue = findOverdue(specs, state.checked, ignore, now)
+  const outFiles = { movie: process.argv[2] ?? "missing-report.md", tv: process.argv[3] ?? "missing-report-series.md" }
+  const reports = []
+  for (const kind of ["movie", "tv"]) {
+    const report = renderReport({
+      date: to, kind, failed: failedBy[kind], total: movies.filter((m) => m.type === kind).length,
+      missing: missing.filter((m) => m.type === kind), overdue: overdue.filter((o) => !!state.series?.[o.id] === (kind === "tv")),
+    })
+    fs.writeFileSync(outFiles[kind], report, "utf8")
+    reports.push(report)
+  }
   fs.writeFileSync(path.join(here, "missing.json"), `${JSON.stringify(missing.map((m) => m.id))}\n`, "utf8") // read by update.mjs, git-ignored
-  console.log(report)
+  console.log(reports.join("\n"))
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main()

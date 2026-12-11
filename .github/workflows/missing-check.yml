@@ -22,16 +22,20 @@ jobs:
       - name: Compare database with TMDB
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: node check-missing.mjs missing-report.md
-      - name: Update the missing-titles issue
+        run: node check-missing.mjs missing-report.md missing-report-series.md
+      # One issue per kind: movies keep the original `missing-check` label (and issue).
+      - name: Update the missing-titles issues
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: "Titoli mancanti o scaduti (controllo settimanale)"
         run: |
-          gh label create missing-check --color FBCA04 --description "TMDB missing check" 2>/dev/null || true
-          n=$(gh issue list --label missing-check --state open --json number --jq '.[0].number')
-          if [ -n "$n" ]; then
-            gh issue edit "$n" --body-file missing-report.md
-          else
-            gh issue create --title "$TITLE" --label missing-check --body-file missing-report.md
-          fi
+          update_issue() { # label, title, report file
+            gh label create "$1" --color FBCA04 --description "TMDB missing check" 2>/dev/null || true
+            n=$(gh issue list --label "$1" --state open --json number --jq '.[0].number')
+            if [ -n "$n" ]; then
+              gh issue edit "$n" --title "$2" --body-file "$3"
+            else
+              gh issue create --title "$2" --label "$1" --body-file "$3"
+            fi
+          }
+          update_issue missing-check "Film mancanti o scaduti" missing-report.md
+          update_issue missing-check-series "Serie TV mancanti o scadute" missing-report-series.md
