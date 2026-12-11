@@ -23,8 +23,11 @@ test("findOverdue: never-checked and >12 weeks, oldest first, ignore respected",
 
 test("renderReport: all clear vs findings", () => {
   assert.match(renderReport({ date: "2026-11-28", missing: [], overdue: [], failed: 0, total: 60 }), /Tutto coperto/)
-  const r = renderReport({ date: "2026-11-28", missing: [{ id: "tt5555555", title: "Film", year: "2026" }], overdue: [{ id: "tt2222222", checked: null }], failed: 1, total: 60 })
-  assert.match(r, /1 film popolari non tracciati/)
+  const r = renderReport({ date: "2026-11-28", missing: [{ id: "tt5555555", title: "Film", year: "2026" }, { id: "tt6666666", title: "Show", year: "2025", type: "tv" }], overdue: [{ id: "tt2222222", checked: null }], failed: 1, total: 120, series: 60 })
+  assert.match(r, /120 titoli popolari recenti controllati su TMDB: 60 film, 60 serie/)
+  assert.match(r, /2 titoli popolari non tracciati/)
+  assert.match(r, /\[Film \(2026\)\]/)
+  assert.match(r, /\[Show \(2025, serie\)\]/)
   assert.match(r, /mai controllato/)
   assert.match(r, /Non risolti su TMDB: 1/)
 })

@@ -35,12 +35,12 @@ export function findOverdue(specs, checked = {}, ignore = {}, now = Date.now()) 
   return out.sort((a, b) => (a.checked ?? "") < (b.checked ?? "") ? -1 : (a.checked ?? "") > (b.checked ?? "") ? 1 : a.id < b.id ? -1 : 1)
 }
 
-export function renderReport({ date, missing, overdue, failed, total }) {
-  const link = ({ id, title, year }) => `[${title ?? id}${year ? ` (${year})` : ""}](https://www.imdb.com/title/${id}/) \`${id}\``
-  const lines = [`Ultimo controllo: ${date} (${total} film popolari recenti controllati su TMDB)`, ""]
+export function renderReport({ date, missing, overdue, failed, total, series = 0 }) {
+  const link = ({ id, title, year, type }) => `[${title ?? id}${year || type === "tv" ? ` (${[year, type === "tv" ? "serie" : null].filter(Boolean).join(", ")})` : ""}](https://www.imdb.com/title/${id}/) \`${id}\``
+  const lines = [`Ultimo controllo: ${date} (${total} titoli popolari recenti controllati su TMDB: ${total - series} film, ${series} serie)`, ""]
   if (!missing.length && !overdue.length) lines.push("Tutto coperto e aggiornato.")
   if (missing.length) {
-    lines.push(`**${missing.length} film popolari non tracciati:**`, "")
+    lines.push(`**${missing.length} titoli popolari non tracciati:**`, "")
     for (const m of missing) lines.push(`- ${link(m)}`)
     lines.push("")
   }
@@ -89,13 +89,13 @@ async function main() {
   for (const m of movies) {
     const ext = await tmdb(`${TMDB}/${m.type}/${m.id}/external_ids?api_key=${encodeURIComponent(key)}`)
     if (!ext) failed += 1
-    else if (ext.imdb_id) found.push({ id: ext.imdb_id, title: m.title, year: m.release_date?.slice(0, 4) })
+    else if (ext.imdb_id) found.push({ id: ext.imdb_id, title: m.title, year: m.release_date?.slice(0, 4), type: m.type })
   }
   if (failed > movies.length * 0.2) { console.error(`TMDB lookup failed for ${failed}/${movies.length}; aborting`); process.exit(1) }
 
   const ids = new Set(findMissing(found.map((f) => f.id), trackedIds(specs, state), ignore))
   const missing = found.filter((f) => ids.delete(f.id))
-  const report = renderReport({ date: to, missing, overdue: findOverdue(specs, state.checked, ignore, now), failed, total: movies.length })
+  const report = renderReport({ date: to, missing, overdue: findOverdue(specs, state.checked, ignore, now), failed, total: movies.length, series: movies.filter((m) => m.type === "tv").length })
   fs.writeFileSync(process.argv[2] ?? "missing-report.md", report, "utf8")
   fs.writeFileSync(path.join(here, "missing.json"), `${JSON.stringify(missing.map((m) => m.id))}\n`, "utf8") // read by update.mjs, git-ignored
   console.log(report)
