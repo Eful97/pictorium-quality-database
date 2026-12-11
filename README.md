@@ -5,11 +5,11 @@ A free, open database of video and audio quality for movies: **4K / Full HD / HD
 ## Titles now
 
 <!-- stats:start -->
-- Total: 9393
-- 4K: 5732
-- Full HD: 3648
+- Total: 9588
+- 4K: 5784
+- Full HD: 3789
 - HD: 7
-- Waiting: 18
+- Waiting: 21
 <!-- stats:end -->
 
 *Waiting* = titles with no real release yet (only cinema recordings, or nothing), checked again later. The numbers update with every run that changes data.
