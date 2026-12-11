@@ -7,7 +7,8 @@
 // Env: TMDB_API_KEY (required: without it nothing is changed), GITHUB_TOKEN +
 // GITHUB_REPOSITORY (optional: reads open `title-request` issues).
 // Optional: MEDIA=movie|tv (only that kind; default both), BOOST=n (n x the
-// discovery cap and catalog pages), MAX_REQUESTS=n (stop after n titles).
+// discovery cap and catalog pages), MAX_REQUESTS=n (stop after n titles),
+// WAITING_ONLY=1 (only recheck the waiting list: no issues, discovery or refresh).
 // Torrentio is queried serially (>= 1100 ms apart); 401/403/429/Retry-After
 // stops the run, keeps the progress made so far and leaves unprocessed
 // issues open. No raw responses, links or hashes are stored.
@@ -129,10 +130,11 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const nowIso = new Date(now).toISOString()
   const results = []
   const media = env.MEDIA === "movie" || env.MEDIA === "tv" ? env.MEDIA : null
+  const waitingOnly = env.WAITING_ONLY === "1"
   const boost = Math.max(1, Math.floor(Number(env.BOOST)) || 1)
   const maxRequests = Math.floor(Number(env.MAX_REQUESTS))
   const budget = dryRun ? DRY_LIMIT : maxRequests > 0 ? maxRequests : Infinity
-  const caps = { ...CAPS, discovery: CAPS.discovery * boost }
+  const caps = { ...CAPS, discovery: CAPS.discovery * boost, ...(waitingOnly && { waiting: Infinity }) }
   // Kind of an id the data already knows (null = unknown); ids of unknown kind are tried by both workflows.
   const mediaOf = (id) => (state.series[id] ? "tv" : specs[id] || state.waiting[id] ? "movie" : null)
   const inMedia = (id) => !media || (mediaOf(id) ?? media) === media
@@ -142,7 +144,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   // 1. Issues -> ids (already-4K and invalid ones are answered without network).
   const issueIds = []
   const issueById = new Map()
-  for (const issue of await loadIssues(fetchImpl, env)) {
+  for (const issue of waitingOnly ? [] : await loadIssues(fetchImpl, env)) {
     const id = parseIssueTitleId(issue.body)
     if (!id) { results.push({ number: issue.number, outcome: "invalid" }); continue }
     if (specs[id]?.quality === "4K") { results.push({ number: issue.number, id, outcome: "present" }); continue }
@@ -159,7 +161,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   })
   const known = new Set(Object.keys(specs))
   const discoveryIds = []
-  if (!dryRun) {
+  if (!dryRun && !waitingOnly) {
     const cursor = Number.isInteger(state.cursor) && state.cursor >= 1 ? state.cursor : 1
     const tvCursor = Number.isInteger(state.tvCursor) && state.tvCursor >= 1 ? state.tvCursor : 1
     const pages = CATALOG_PAGES * boost
@@ -186,7 +188,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
   }
   // Ids found by check-missing.mjs (ephemeral file, never committed); same filters as discovery.
-  if (!dryRun) {
+  if (!dryRun && !waitingOnly) {
     const missing = readJson(file("missing.json"), [])
     for (const id of Array.isArray(missing) ? missing : []) {
       if (typeof id === "string" && IMDB_ID_RE.test(id) && !discoveryIds.includes(id) && !known.has(id) && !state.expired[id] && !state.waiting[id]) discoveryIds.push(id)
@@ -194,8 +196,8 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   }
   const queue = buildQueue({
     issueIds: issueIds.filter(inMedia), waitingIds: waitingIds.filter(inMedia),
-    priorityIds: priorityIds(specs, provenance, now).filter(inMedia), strictIds: strictIds(specs, provenance).filter(inMedia),
-    discoveryIds, known: new Set([...known].filter(inMedia)), checked: state.checked, skip: state.skip, caps,
+    priorityIds: waitingOnly ? [] : priorityIds(specs, provenance, now).filter(inMedia), strictIds: waitingOnly ? [] : strictIds(specs, provenance).filter(inMedia),
+    discoveryIds, known: waitingOnly ? new Set() : new Set([...known].filter(inMedia)), checked: state.checked, skip: state.skip, caps,
   })
   log(`queue: ${queue.length} (issues ${issueIds.length}, waiting ${waitingIds.length}, discovery ${discoveryIds.length}, via ${[...new Set(queue.map((q) => q.via))].join("/")})`)
 

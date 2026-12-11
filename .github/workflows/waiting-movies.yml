@@ -1,0 +1,84 @@
+name: Waiting movies
+
+# Rechecks only the titles waiting for a 4K release (movies). Shares the
+# concurrency group of the other update workflows, so they queue. Issue events never trigger privileged code.
+# Issue text is read by update.mjs as data (regex for an IMDb id) and is never
+# interpolated into a shell step.
+on:
+  schedule:
+    - cron: "47 1,9,17 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Do 3 real requests and write nothing (checks the runner is not blocked)"
+        type: boolean
+        default: false
+      max_titles:
+        description: "Stop after this many titles (about 2 s each; the job stops at 60 minutes). Scheduled runs use 400"
+        type: string
+        default: "1000"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: weekly-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # A queued run would otherwise check out the commit of when it was triggered,
+          # missing the data commit of the run it waited for (rebase conflicts).
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Tests
+        run: npm test
+      - name: Dry run
+        if: ${{ inputs.dry_run }}
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          MEDIA: movie
+          WAITING_ONLY: "1"
+        run: node update.mjs --dry-run
+      - name: Update
+        id: update
+        if: ${{ !inputs.dry_run }}
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          MEDIA: movie
+          WAITING_ONLY: "1"
+          MAX_REQUESTS: ${{ inputs.max_titles || '400' }}
+        run: node update.mjs
+      - name: Commit
+        if: ${{ !inputs.dry_run }}
+        run: |
+          if git diff --quiet -- av-specs.json provenance.json state.json README.md; then
+            echo "no data change"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add av-specs.json provenance.json state.json README.md
+            git commit -m "chore: A/V specs update"
+            # main may have moved during the run (a merge); rebase the bot commit on top
+            git pull --rebase origin main
+            git push
+          fi
+      # Progress is already committed above; this only raises the alarm (red run
+      # + GitHub failure email) when Torrentio stopped the run on 401/403/429.
+      - name: Fail when Torrentio blocked the run
+        if: ${{ steps.update.outputs.stopped != '' }}
+        env:
+          STOPPED: ${{ steps.update.outputs.stopped }}
+        run: |
+          echo "::error::Torrentio stopped the run with HTTP $STOPPED; remaining titles were not checked"
+          exit 1
