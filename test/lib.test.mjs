@@ -179,8 +179,11 @@ test("buildQueue: strict bucket sits after priority, before discovery, capped", 
 
 test("statsBlock counts 4K/FHD/HD and the watch list; applyStats swaps only the marked block", () => {
   const specs = { a: { quality: "4K" }, b: { quality: "4K" }, c: { quality: "FHD" }, d: { quality: "HD" }, e: { quality: "SD" } }
-  const block = statsBlock(specs, { waiting: { x: {}, y: {} } })
-  assert.deepEqual(block.split("\n").slice(1, -1), ["- Total: 5", "- 4K: 2", "- Full HD: 1", "- HD: 1", "- Waiting: 2"])
+  const block = statsBlock(specs, { waiting: { x: {}, y: {}, s: {} }, series: { b: 1, s: 1 } })
+  assert.deepEqual(block.split("\n").slice(1, -1), [
+    "### Movies", "- Total: 4", "- 4K: 1", "- Full HD: 1", "- HD: 1", "- Waiting: 2", "",
+    "### TV series", "- Total: 1", "- 4K: 1", "- Full HD: 0", "- HD: 0", "- Waiting: 1",
+  ])
   const out = applyStats(["top", "<!-- stats:start -->", "old", "<!-- stats:end -->", "bottom"].join("\n"), block)
   assert.equal(out, ["top", block, "bottom"].join("\n"))
   assert.equal(applyStats("no markers", block), "no markers")

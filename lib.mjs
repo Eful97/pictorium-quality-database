@@ -303,17 +303,25 @@ export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], s
 export const STATS_START = "<!-- stats:start -->"
 export const STATS_END = "<!-- stats:end -->"
 
-/** Counter block shown in the README: titles per quality, plus the watch list. */
+/** Counter block shown in the README: per quality plus the watch list, movies first, then TV series (`state.series` = ids of series). */
 export function statsBlock(specs, state) {
-  const n = { "4K": 0, FHD: 0, HD: 0 }
-  for (const e of Object.values(specs)) if (e.quality in n) n[e.quality] += 1
-  const waiting = Object.keys(state?.waiting ?? {}).length
-  return `${STATS_START}
-- Total: ${Object.keys(specs).length}
+  const isSeries = (id) => !!state?.series?.[id]
+  const section = (title, series) => {
+    const ids = Object.keys(specs).filter((id) => isSeries(id) === series)
+    const n = { "4K": 0, FHD: 0, HD: 0 }
+    for (const id of ids) if (specs[id].quality in n) n[specs[id].quality] += 1
+    const waiting = Object.keys(state?.waiting ?? {}).filter((id) => isSeries(id) === series).length
+    return `### ${title}
+- Total: ${ids.length}
 - 4K: ${n["4K"]}
 - Full HD: ${n.FHD}
 - HD: ${n.HD}
-- Waiting: ${waiting}
+- Waiting: ${waiting}`
+  }
+  return `${STATS_START}
+${section("Movies", false)}
+
+${section("TV series", true)}
 ${STATS_END}`
 }
 

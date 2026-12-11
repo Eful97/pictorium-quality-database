@@ -120,7 +120,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const specs = readJson(file("av-specs.json"), null)
   if (!specs || typeof specs !== "object") throw new Error("av-specs.json unreadable")
   let dirty = false
-  const state = { waiting: {}, checked: {}, skip: {}, expired: {}, ...readJson(file("state.json"), {}) }
+  const state = { waiting: {}, checked: {}, skip: {}, expired: {}, series: {}, ...readJson(file("state.json"), {}) }
   // Series used to be skipped; they are supported now, so lift the old skips.
   for (const id of Object.keys(state.skip)) if (state.skip[id] === "series") { delete state.skip[id]; dirty = true }
   const provenance = readJson(file("provenance.json"), {})
@@ -211,6 +211,8 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       dirty = true
       continue
     }
+
+    if (kind === "series" && !state.series[id]) { state.series[id] = 1; dirty = true }
 
     let streams = null
     try {
