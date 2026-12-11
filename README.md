@@ -56,9 +56,11 @@ If you changed the data, say so.
 <details>
 <summary>Details</summary>
 
-Two GitHub Actions do the work, using only TMDB and Torrentio, on movies only.
+Three GitHub Actions do the work, using only TMDB and Torrentio.
 
-**Update** (several times a day) checks a batch of titles on Torrentio and commits the changes.
+**Update movies** (several times a day) checks a batch of movies on Torrentio and commits the changes.
+
+**Update series** (manual only) does the same for TV series, to add many at once: inputs `max_titles` (default 1000) and `boost` (default 3, a multiplier for the discovery cap and the catalog pages). A series is rated on episode 1 of its middle season (4 seasons: the 2nd). The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
 
 - **Which titles:** open requests, the waiting list, recent popular movies, a rotating backfill of the most-voted movies of all time, and the titles checked longest ago (every title is rechecked about every 12 weeks).
 - **New titles:** added with any real release (4K, 1080p, 720p, SD). Cinema recordings (CAM, TS, telesync) are ignored. A title with nothing else waits 8 weeks on the watch list, then is dropped, unless someone requests it again.
@@ -70,6 +72,6 @@ Two GitHub Actions do the work, using only TMDB and Torrentio, on movies only.
 
 **Other files:** `provenance.json` records when each title was last observed and what it was before its last change. `state.json` holds the waiting list and the check dates.
 
-**Setup:** add the repo secret `TMDB_API_KEY`. To run by hand: Actions, pick the workflow, Run workflow. Update's default `dry_run` makes 3 real requests and writes nothing.
+**Setup:** add the repo secret `TMDB_API_KEY`. To run by hand: Actions, pick the workflow, Run workflow. The `dry_run` of Update movies is on by default and makes 3 real requests and writes nothing; for Update series it is off by default.
 
 </details>

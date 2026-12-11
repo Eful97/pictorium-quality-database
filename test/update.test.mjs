@@ -208,3 +208,31 @@ test("series: queried via episode 1 of the middle season (4 seasons -> 2) and ad
   assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "4K", formats: ["hdr"] })
   assert.equal(read(dir, "state.json").skip.tt5000004, undefined)
 })
+
+test("MEDIA=tv discovers only series, MEDIA=movie only movies", async () => {
+  for (const [media, absent] of [["tv", "/discover/movie"], ["movie", "/discover/tv"]]) {
+    const dir = setup({})
+    const log = []
+    await run({ ...base, dir, env: { ...base.env, MEDIA: media }, fetchImpl: fakeFetch({ log }) })
+    assert.ok(log.some((u) => u.includes(`/discover/${media}`)))
+    assert.ok(!log.some((u) => u.includes(absent)), `${media} run must not call ${absent}`)
+  }
+})
+
+test("MEDIA=movie leaves a series issue untouched and remembers it as a series", async () => {
+  const dir = setup({})
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000005" }]
+  const f = fakeFetch({ issues, kind: { tt5000005: "series" }, streams: { tt5000005: [{ title: "Show 2160p" }] } })
+  await run({ ...base, dir, env: { ...base.env, MEDIA: "movie", GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
+  assert.deepEqual(read(dir, "issue-results.json"), [])
+  assert.equal(read(dir, "av-specs.json").tt5000005, undefined)
+  assert.equal(read(dir, "state.json").series.tt5000005, 1)
+})
+
+test("MAX_REQUESTS stops the run after n titles", async () => {
+  const dir = setup({}, {}, {})
+  const issues = [1, 2, 3].map((n) => ({ number: n, body: `### IMDb id or link\n\ntt500000${n}` }))
+  const streams = { tt5000001: [{ title: "X 2160p" }], tt5000002: [{ title: "X 2160p" }], tt5000003: [{ title: "X 2160p" }] }
+  const r = await run({ ...base, dir, env: { ...base.env, MAX_REQUESTS: "2", GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: fakeFetch({ issues, streams }) })
+  assert.equal(r.requests, 2)
+})

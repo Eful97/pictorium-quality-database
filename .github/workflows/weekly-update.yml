@@ -1,4 +1,4 @@
-name: Update
+name: Update movies
 
 # Only schedule and manual runs: issue events never trigger privileged code.
 # Issue text is read by update.mjs as data (regex for an IMDb id) and is never
@@ -37,6 +37,7 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
+          MEDIA: movie
         run: node update.mjs --dry-run
       # TMDB only; writes missing.json (git-ignored) that update.mjs reads as extra
       # discovery ids. A failure here must not block the update.
@@ -52,6 +53,7 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
+          MEDIA: movie
         run: node update.mjs
       - name: Commit
         if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}

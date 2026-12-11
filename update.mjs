@@ -6,6 +6,8 @@
 //
 // Env: TMDB_API_KEY (required: without it nothing is changed), GITHUB_TOKEN +
 // GITHUB_REPOSITORY (optional: reads open `title-request` issues).
+// Optional: MEDIA=movie|tv (only that kind; default both), BOOST=n (n x the
+// discovery cap and catalog pages), MAX_REQUESTS=n (stop after n titles).
 // Torrentio is queried serially (>= 1100 ms apart); 401/403/429/Retry-After
 // stops the run, keeps the progress made so far and leaves unprocessed
 // issues open. No raw responses, links or hashes are stored.
@@ -85,11 +87,11 @@ const CATALOG_PAGES = 10
 const CATALOG_LAST_PAGE = 500 // TMDB discover limit
 
 /** Backfill: most-voted movies or series of all time, a rotating window of pages. Never throws. */
-async function discoverCatalog(fetchImpl, key, cursor, type = "movie") {
+async function discoverCatalog(fetchImpl, key, cursor, type = "movie", pages = CATALOG_PAGES) {
   const ids = []
   let next = cursor
   try {
-    for (let i = 0; i < CATALOG_PAGES; i++) {
+    for (let i = 0; i < pages; i++) {
       const res = await get(fetchImpl, `${TMDB}/discover/${type}?sort_by=vote_count.desc&vote_count.gte=100&page=${next}&api_key=${encodeURIComponent(key)}`)
       if (!res.ok) break
       for (const m of (await res.json())?.results ?? []) if (Number.isInteger(m?.id)) ids.push(m.id)
@@ -126,7 +128,14 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const provenance = readJson(file("provenance.json"), {})
   const nowIso = new Date(now).toISOString()
   const results = []
-  const budget = dryRun ? DRY_LIMIT : Infinity
+  const media = env.MEDIA === "movie" || env.MEDIA === "tv" ? env.MEDIA : null
+  const boost = Math.max(1, Math.floor(Number(env.BOOST)) || 1)
+  const maxRequests = Math.floor(Number(env.MAX_REQUESTS))
+  const budget = dryRun ? DRY_LIMIT : maxRequests > 0 ? maxRequests : Infinity
+  const caps = { ...CAPS, discovery: CAPS.discovery * boost }
+  // Kind of an id the data already knows (null = unknown); ids of unknown kind are tried by both workflows.
+  const mediaOf = (id) => (state.series[id] ? "tv" : specs[id] || state.waiting[id] ? "movie" : null)
+  const inMedia = (id) => !media || (mediaOf(id) ?? media) === media
   let requests = 0
   let stopped = null
 
@@ -153,21 +162,24 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   if (!dryRun) {
     const cursor = Number.isInteger(state.cursor) && state.cursor >= 1 ? state.cursor : 1
     const tvCursor = Number.isInteger(state.tvCursor) && state.tvCursor >= 1 ? state.tvCursor : 1
-    const catalog = await discoverCatalog(fetchImpl, key, cursor)
-    const tvCatalog = await discoverCatalog(fetchImpl, key, tvCursor, "tv")
+    const pages = CATALOG_PAGES * boost
+    const wantMovie = media !== "tv"
+    const wantTv = media !== "movie"
+    const catalog = wantMovie ? await discoverCatalog(fetchImpl, key, cursor, "movie", pages) : { ids: [], next: cursor }
+    const tvCatalog = wantTv ? await discoverCatalog(fetchImpl, key, tvCursor, "tv", pages) : { ids: [], next: tvCursor }
     if (catalog.next !== cursor) { state.cursor = catalog.next; dirty = true }
     if (tvCatalog.next !== tvCursor) { state.tvCursor = tvCatalog.next; dirty = true }
     const tagged = (type, ids) => ids.map((id) => ({ type, id }))
     const candidates = [
-      ...tagged("movie", await discover(fetchImpl, key, now, CAPS.discovery)),
-      ...tagged("tv", await discover(fetchImpl, key, now, CAPS.discovery, "tv")),
+      ...tagged("movie", wantMovie ? await discover(fetchImpl, key, now, caps.discovery) : []),
+      ...tagged("tv", wantTv ? await discover(fetchImpl, key, now, caps.discovery, "tv") : []),
       ...tagged("movie", catalog.ids),
       ...tagged("tv", tvCatalog.ids),
     ]
     const seen = new Set()
     for (const { type, id: tmdbId } of candidates) {
       const tag = `${type}:${tmdbId}`
-      if (discoveryIds.length >= CAPS.discovery * 2 || seen.has(tag)) continue
+      if (discoveryIds.length >= caps.discovery * 2 || seen.has(tag)) continue
       seen.add(tag)
       const id = await tmdbToImdb(fetchImpl, key, tmdbId, type)
       if (id && !known.has(id) && !state.expired[id] && !state.waiting[id]) discoveryIds.push(id)
@@ -180,7 +192,11 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       if (typeof id === "string" && IMDB_ID_RE.test(id) && !discoveryIds.includes(id) && !known.has(id) && !state.expired[id] && !state.waiting[id]) discoveryIds.push(id)
     }
   }
-  const queue = buildQueue({ issueIds, waitingIds, priorityIds: priorityIds(specs, provenance, now), strictIds: strictIds(specs, provenance), discoveryIds, known, checked: state.checked, skip: state.skip })
+  const queue = buildQueue({
+    issueIds: issueIds.filter(inMedia), waitingIds: waitingIds.filter(inMedia),
+    priorityIds: priorityIds(specs, provenance, now).filter(inMedia), strictIds: strictIds(specs, provenance).filter(inMedia),
+    discoveryIds, known: new Set([...known].filter(inMedia)), checked: state.checked, skip: state.skip, caps,
+  })
   log(`queue: ${queue.length} (issues ${issueIds.length}, waiting ${waitingIds.length}, discovery ${discoveryIds.length}, via ${[...new Set(queue.map((q) => q.via))].join("/")})`)
 
   // 3. Process serially.
@@ -213,6 +229,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
 
     if (kind === "series" && !state.series[id]) { state.series[id] = 1; dirty = true }
+    if (media && (kind === "series" ? "tv" : "movie") !== media) continue // the other workflow's title; left untouched
 
     let streams = null
     try {
