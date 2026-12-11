@@ -135,6 +135,9 @@ export function releaseYear(json) {
   return Number.isInteger(y) && y > 1800 ? y : null
 }
 
+/** Middle season used to rate a series (4 seasons -> 2nd, 1 -> 1st); 1 when the count is unknown. */
+export const middleSeason = (seasons) => (Number.isInteger(seasons) && seasons > 1 ? Math.ceil(seasons / 2) : 1)
+
 /** Releases that must declare a format before it is stored (1 = no extra rule). */
 export const minReleasesFor = (year) => (year !== null && year !== undefined && year < STRICT_BEFORE_YEAR ? STRICT_MIN_RELEASES : 1)
 
