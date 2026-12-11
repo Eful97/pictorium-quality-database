@@ -40,7 +40,7 @@ function qualityFromText(text) {
   // Cinema recordings are not a quality: ignored, so a CAM-only film keeps waiting for a real release.
   if (/\b(cam|camrip|ts|hdts|hdcam|telesync|tc|telecine)\b/.test(t)) return { quality: null, numeric: false }
   if (/\b(720[pi]?|hd|hdtv)\b/.test(t)) return { quality: "HD", numeric: true }
-  if (/\b(480[pi]?|576[pi]?|sd|dvdrip)\b/.test(t)) return { quality: "SD", numeric: true }
+  if (/\b(480[pi]?|576[pi]?|sd|dvdrip|tvrip)\b/.test(t)) return { quality: "SD", numeric: true }
   if (tokenize(t).some((k) => k === "4k" || k === "uhd" || k.startsWith("4k") || k.startsWith("uhd"))) {
     return { quality: "4K", numeric: false }
   }
