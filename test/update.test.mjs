@@ -255,3 +255,12 @@ test("MAX_REQUESTS stops the run after n titles", async () => {
   const r = await run({ ...base, dir, env: { ...base.env, MAX_REQUESTS: "2", GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: fakeFetch({ issues, streams }) })
   assert.equal(r.requests, 2)
 })
+
+test("catalog cursor stays on a page with titles the run did not reach", async () => {
+  const dir = setup({}, { cursor: 7 })
+  const f = fakeFetch({ discover: [1, 2], imdb: { 1: "tt5000001", 2: "tt5000002" }, streams: { tt5000001: [{ title: "Film 1080p" }], tt5000002: [{ title: "Film 1080p" }] } })
+  await run({ ...base, dir, env: { ...base.env, MAX_REQUESTS: "1" }, fetchImpl: f })
+  assert.equal(read(dir, "state.json").cursor, 7)
+  await run({ ...base, dir, fetchImpl: f })
+  assert.equal(read(dir, "state.json").cursor, 17)
+})

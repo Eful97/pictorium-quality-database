@@ -87,19 +87,22 @@ async function discover(fetchImpl, key, now, limit, type = "movie") {
 const CATALOG_PAGES = 10
 const CATALOG_LAST_PAGE = 500 // TMDB discover limit
 
-/** Backfill: most-voted movies or series of all time, a rotating window of pages. Never throws. */
+/**
+ * Backfill: most-voted movies or series of all time, a rotating window of pages.
+ * Returns the pages read and the cursor after them. Never throws.
+ */
 async function discoverCatalog(fetchImpl, key, cursor, type = "movie", pages = CATALOG_PAGES) {
-  const ids = []
+  const read = []
   let next = cursor
   try {
     for (let i = 0; i < pages; i++) {
       const res = await get(fetchImpl, `${TMDB}/discover/${type}?sort_by=vote_count.desc&vote_count.gte=100&page=${next}&api_key=${encodeURIComponent(key)}`)
       if (!res.ok) break
-      for (const m of (await res.json())?.results ?? []) if (Number.isInteger(m?.id)) ids.push(m.id)
+      read.push({ page: next, ids: ((await res.json())?.results ?? []).map((m) => m?.id).filter(Number.isInteger) })
       next = next >= CATALOG_LAST_PAGE ? 1 : next + 1
     }
   } catch { /* fail-closed: fewer candidates, cursor stays where it got */ }
-  return { ids, next }
+  return { pages: read, next }
 }
 
 async function tmdbToImdb(fetchImpl, key, tmdbId, type = "movie") {
@@ -161,29 +164,29 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   })
   const known = new Set(Object.keys(specs))
   const discoveryIds = []
+  const catalogs = [] // backfill windows of this run; their cursors move after processing
+  const imdbOf = new Map() // "type:tmdbId" -> IMDb id (null = TMDB has none)
   if (!dryRun && !waitingOnly) {
     const cursor = Number.isInteger(state.cursor) && state.cursor >= 1 ? state.cursor : 1
     const tvCursor = Number.isInteger(state.tvCursor) && state.tvCursor >= 1 ? state.tvCursor : 1
     const pages = CATALOG_PAGES * boost
     const wantMovie = media !== "tv"
     const wantTv = media !== "movie"
-    const catalog = wantMovie ? await discoverCatalog(fetchImpl, key, cursor, "movie", pages) : { ids: [], next: cursor }
-    const tvCatalog = wantTv ? await discoverCatalog(fetchImpl, key, tvCursor, "tv", pages) : { ids: [], next: tvCursor }
-    if (catalog.next !== cursor) { state.cursor = catalog.next; dirty = true }
-    if (tvCatalog.next !== tvCursor) { state.tvCursor = tvCatalog.next; dirty = true }
+    const catalog = wantMovie ? await discoverCatalog(fetchImpl, key, cursor, "movie", pages) : { pages: [], next: cursor }
+    const tvCatalog = wantTv ? await discoverCatalog(fetchImpl, key, tvCursor, "tv", pages) : { pages: [], next: tvCursor }
+    catalogs.push({ field: "cursor", type: "movie", from: cursor, ...catalog }, { field: "tvCursor", type: "tv", from: tvCursor, ...tvCatalog })
     const tagged = (type, ids) => ids.map((id) => ({ type, id }))
     const candidates = [
       ...tagged("movie", wantMovie ? await discover(fetchImpl, key, now, caps.discovery) : []),
       ...tagged("tv", wantTv ? await discover(fetchImpl, key, now, caps.discovery, "tv") : []),
-      ...tagged("movie", catalog.ids),
-      ...tagged("tv", tvCatalog.ids),
+      ...tagged("movie", catalog.pages.flatMap((p) => p.ids)),
+      ...tagged("tv", tvCatalog.pages.flatMap((p) => p.ids)),
     ]
-    const seen = new Set()
     for (const { type, id: tmdbId } of candidates) {
       const tag = `${type}:${tmdbId}`
-      if (discoveryIds.length >= caps.discovery * 2 || seen.has(tag)) continue
-      seen.add(tag)
+      if (discoveryIds.length >= caps.discovery * 2 || imdbOf.has(tag)) continue
       const id = await tmdbToImdb(fetchImpl, key, tmdbId, type)
+      imdbOf.set(tag, id)
       if (id && !known.has(id) && !state.expired[id] && !state.waiting[id]) discoveryIds.push(id)
     }
   }
@@ -202,6 +205,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   log(`queue: ${queue.length} (issues ${issueIds.length}, waiting ${waitingIds.length}, discovery ${discoveryIds.length}, via ${[...new Set(queue.map((q) => q.via))].join("/")})`)
 
   // 3. Process serially.
+  const tried = new Set()
   const issueDone = (id, outcome) => { for (const number of issueById.get(id) ?? []) results.push({ number, id, outcome }) }
   for (const { id, via } of queue) {
     if (requests >= budget) break
@@ -220,9 +224,10 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
         year = releaseYear(found)
         tvId = found?.tv_results?.[0]?.id
       }
-      else { log(`tmdb find ${id}: ${res.status}`); continue }
-    } catch { continue }
+      else { tried.add(id); log(`tmdb find ${id}: ${res.status}`); continue }
+    } catch { tried.add(id); continue }
     if (kind !== "movie" && kind !== "series") {
+      tried.add(id)
       state.skip[id] = kind
       delete state.waiting[id]
       issueDone(id, "not-movie")
@@ -231,7 +236,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
 
     if (kind === "series" && !state.series[id]) { state.series[id] = 1; dirty = true }
-    if (media && (kind === "series" ? "tv" : "movie") !== media) continue // the other workflow's title; left untouched
+    if (media && (kind === "series" ? "tv" : "movie") !== media) { tried.add(id); continue } // the other workflow's title; left untouched
 
     let streams = null
     try {
@@ -260,6 +265,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       }
       if (stopped) break
     } catch { streams = null }
+    tried.add(id) // a title blocked by Torrentio left the loop above, so its page is read again
     if (!streams) continue // transient failure: leave issue open, retry next run
 
     // Classic films (< 1990): a format must be declared by >= 2 releases.
@@ -298,6 +304,18 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
     // Movie gate passed and the strict rule applied: never queue this id as strict again.
     if (specs[id] && Number(id.slice(2)) < LEGACY_ID_LIMIT) provenance[id] = { ...provenance[id], strict: true } // read only for old ids (strictIds)
+  }
+
+  // A catalog cursor stops at the first page holding a title this run did not reach
+  // (queue cap, request budget, block): moving past it would skip it for a whole cycle.
+  const handled = (tag) => {
+    if (!imdbOf.has(tag)) return false
+    const id = imdbOf.get(tag)
+    return !id || known.has(id) || tried.has(id) || Boolean(state.waiting[id] || state.expired[id] || state.skip[id])
+  }
+  for (const { field, type, from, pages, next } of catalogs) {
+    const to = pages.find((p) => !p.ids.every((tmdbId) => handled(`${type}:${tmdbId}`)))?.page ?? next
+    if (to !== from) { state[field] = to; dirty = true }
   }
 
   if (dryRun) {
