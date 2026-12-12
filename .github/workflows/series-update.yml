@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       max_titles:
-        description: "Stop after this many titles (about 2 s each; the job stops at 90 minutes). Scheduled runs use 400"
+        description: "Stop after this many titles (about 2 s each; the job stops at 90 minutes). Scheduled runs use 600"
         type: string
         default: "1000"
       boost:
@@ -69,7 +69,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
           BOOST: ${{ inputs.boost || '1' }}
-          MAX_REQUESTS: ${{ inputs.max_titles || '400' }}
+          MAX_REQUESTS: ${{ inputs.max_titles || '600' }}
         run: node update.mjs
       - name: Commit
         if: ${{ !inputs.dry_run }}

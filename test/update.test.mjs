@@ -17,11 +17,13 @@ function setup(specs, state = {}, prov = {}) {
 const read = (dir, n) => JSON.parse(fs.readFileSync(path.join(dir, n), "utf8"))
 
 /** Routes by URL. `streams[id]` = array | status number; `kind[id]` = movie|series|ambiguous. */
-function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb = {}, year = {}, seasons = 4, log = [] } = {}) {
+function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb = {}, year = {}, seasons = 4, log = [], jw = {}, fp = [] } = {}) {
   return async (url) => {
     log.push(url)
     const json = (b, status = 200) => new Response(JSON.stringify(b), { status })
     let m
+    if (url.includes("apis.justwatch.com")) return json({ data: Object.fromEntries(Object.entries(jw).map(([alias, ids]) => [alias, { edges: ids.map((imdbId) => ({ node: { content: { externalIds: { imdbId } } } })) }])) })
+    if (url.includes("fp-crawler")) return json({ charts: url.endsWith("/italy.json") ? [{ entries: fp.map((tmdb) => ({ tmdb })) }] : [] })
     if (url.includes("api.github.com")) return json(issues)
     if (url.includes("/discover/movie")) return json({ results: discover.map((id) => ({ id })) })
     if (url.includes("/discover/tv")) return json({ results: [] })
@@ -263,4 +265,24 @@ test("catalog cursor stays on a page with titles the run did not reach", async (
   assert.equal(read(dir, "state.json").cursor, 7)
   await run({ ...base, dir, fetchImpl: f })
   assert.equal(read(dir, "state.json").cursor, 17)
+})
+
+test("charts: known and new titles are checked, wrong type, checked today and fresh 4K are not", async () => {
+  const dir = setup(
+    { tt6000001: { quality: "FHD", formats: [] }, tt6000002: { quality: "FHD", formats: [] }, tt6000003: { quality: "4K", formats: [] } },
+    { checked: { tt6000001: "2026-11-30", tt6000002: "2026-12-01", tt6000003: "2026-11-30" } },
+  )
+  const log = []
+  const f = fakeFetch({
+    log, jw: { movie0: ["tt6000001", "tt6000002", "tt6000003"] }, imdb: { 5: "tt6000005", 6: "tt6000006" },
+    fp: [{ id: 5, media_type: "movie" }, { id: 6, media_type: "tv" }],
+    streams: { tt6000001: [{ title: "Film 2160p" }], tt6000005: [{ title: "Film 1080p" }] },
+  })
+  await run({ ...base, dir, env: { ...base.env, MEDIA: "movie" }, fetchImpl: f })
+  const specs = read(dir, "av-specs.json")
+  assert.equal(specs.tt6000001.quality, "4K")
+  assert.equal(specs.tt6000005.quality, "FHD")
+  assert.equal(read(dir, "provenance.json").tt6000005.via, "chart")
+  assert.ok(!log.some((u) => u.includes("/tv/6/external_ids")))
+  assert.ok(!log.some((u) => u.includes("/find/tt6000006")))
 })

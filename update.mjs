@@ -19,10 +19,13 @@ import {
   CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, classifyFindResult, isExpired, middleSeason,
   minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "./lib.mjs"
+import { fetchCharts } from "./charts.mjs"
 
+const CHART_4K_DAYS = 7 // a charting title already in 4K is rechecked weekly, the others daily
 const TORRENTIO = "https://torrentio.strem.fun"
 const TMDB = "https://api.themoviedb.org/3"
 const SPACING_MS = 1100
+const TMDB_BATCH = 8
 const TIMEOUT_MS = 10000
 const DRY_LIMIT = 3
 const DAY = 86400000
@@ -197,10 +200,32 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       if (typeof id === "string" && IMDB_ID_RE.test(id) && !discoveryIds.includes(id) && !known.has(id) && !state.expired[id] && !state.waiting[id]) discoveryIds.push(id)
     }
   }
+  // 2b. Today's streaming charts: known titles too, unlike discovery.
+  const chartIds = []
+  if (!dryRun && !waitingOnly) {
+    const entries = await fetchCharts(fetchImpl, ["movie", "tv"].filter((t) => !media || t === media), log)
+    const toImdb = new Map() // "type:tmdbId" -> IMDb id
+    const wanted = [...new Set(entries.filter((e) => !e.imdb).map((e) => `${e.type}:${e.tmdb}`))]
+    for (let i = 0; i < wanted.length; i += TMDB_BATCH) {
+      await Promise.all(wanted.slice(i, i + TMDB_BATCH).map(async (tag) => {
+        const [type, tmdbId] = tag.split(":")
+        toImdb.set(tag, imdbOf.get(tag) ?? await tmdbToImdb(fetchImpl, key, tmdbId, type))
+      }))
+    }
+    const today = nowIso.slice(0, 10)
+    const fresh4k = (id) => specs[id]?.quality === "4K" && now - Date.parse(state.checked[id]) < CHART_4K_DAYS * DAY
+    for (const e of entries) {
+      const id = e.imdb ?? toImdb.get(`${e.type}:${e.tmdb}`)
+      if (!id || !IMDB_ID_RE.test(id) || chartIds.includes(id) || state.skip[id] || state.checked[id] === today || fresh4k(id)) continue
+      if (state.expired[id]) { delete state.expired[id]; dirty = true } // charting again lifts the expiry
+      chartIds.push(id)
+    }
+    log(`charts: ${chartIds.length} titles due`)
+  }
   const queue = buildQueue({
     issueIds: issueIds.filter(inMedia), waitingIds: waitingIds.filter(inMedia),
     priorityIds: waitingOnly ? [] : priorityIds(specs, provenance, now).filter(inMedia), strictIds: waitingOnly ? [] : strictIds(specs, provenance).filter(inMedia),
-    discoveryIds, known: waitingOnly ? new Set() : new Set([...known].filter(inMedia)), checked: state.checked, skip: state.skip, caps,
+    chartIds, discoveryIds, known: waitingOnly ? new Set() : new Set([...known].filter(inMedia)), checked: state.checked, skip: state.skip, caps,
   })
   log(`queue: ${queue.length} (issues ${issueIds.length}, waiting ${waitingIds.length}, discovery ${discoveryIds.length}, via ${[...new Set(queue.map((q) => q.via))].join("/")})`)
 

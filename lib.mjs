@@ -13,7 +13,7 @@ export const ALLOWED_MERGE_FORMATS = ["dv", "hdr", "hdr10plus", "atmos"]
 export const KNOWN_QUALITIES = ["4K", "FHD", "HD", "SD"]
 export const WAITING_TTL_DAYS = 56
 export const RECENT_WEEKS = 12
-export const CAPS = { issues: 30, waiting: 40, priority: 40, strict: 80, discovery: 200, refresh: 100 }
+export const CAPS = { issues: 30, waiting: 40, priority: 40, strict: 80, chart: 200, discovery: 200, refresh: 100 }
 // Films released before this year are classic titles: dv/hdr/hdr10plus/atmos
 // labels there usually come from fan upscales, so a format needs several
 // concordant releases before it is stored.
@@ -283,7 +283,7 @@ const byOldestChecked = (checked) => (a, b) => {
  * Ordered, deduplicated work list: issues, waiting, priority rechecks,
  * discovery, then a refresh slice of the oldest-checked known ids.
  */
-export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], strictIds: strict = [], discoveryIds, known, checked, skip, caps = CAPS }) {
+export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], strictIds: strict = [], chartIds = [], discoveryIds, known, checked, skip, caps = CAPS }) {
   const queue = []
   const taken = new Set()
   const push = (ids, via, cap, filter) => {
@@ -297,6 +297,8 @@ export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], s
     }
   }
   push(issueIds, "issue", caps.issues)
+  // Stable sort without an id tie-break: the home countries' order is kept.
+  push([...chartIds].sort((a, b) => (checked[a] ?? "").localeCompare(checked[b] ?? "")), "chart", caps.chart ?? 0)
   push(waitingIds, "waiting", caps.waiting)
   push([...priority].sort(byOldestChecked(checked)), "priority", caps.priority)
   push([...strict].sort(byOldestChecked(checked)), "strict", caps.strict ?? 0)

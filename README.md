@@ -56,13 +56,14 @@ If you changed the data, say so.
 <details>
 <summary>Details</summary>
 
-Three GitHub Actions do the work, using only TMDB and Torrentio.
+Three GitHub Actions do the work, using TMDB, Torrentio and, for the charts, JustWatch and [fp-crawler](https://github.com/0xConstant1/fp-crawler).
 
 **Update movies** (several times a day) checks a batch of movies on Torrentio and commits the changes.
 
-**Update series** (three times a day, 07:17, 15:17 and 23:17 UTC, plus manual runs) does the same for TV series. A scheduled run checks up to 400 titles; a manual run can add many at once with the inputs `max_titles` (default 1000) and `boost` (default 3, a multiplier for the discovery cap and the catalog pages). A series is rated on episode 1 of its middle season (4 seasons: the 2nd); if that has no real release, episode 1 of season 1 is tried too. The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
+**Update series** (three times a day, 07:17, 15:17 and 23:17 UTC, plus manual runs) does the same for TV series. A scheduled run checks up to 600 titles; a manual run can add many at once with the inputs `max_titles` (default 1000) and `boost` (default 3, a multiplier for the discovery cap and the catalog pages). A series is rated on episode 1 of its middle season (4 seasons: the 2nd); if that has no real release, episode 1 of season 1 is tried too. The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
 
-- **Which titles:** open requests, the waiting list, recent popular movies, a rotating backfill of the most-voted movies of all time, and the titles checked longest ago (every title is rechecked about every 12 weeks).
+- **Which titles:** open requests, today's streaming charts, the waiting list, recent popular movies, a rotating backfill of the most-voted movies of all time, and the titles checked longest ago (every title is rechecked about every 12 weeks).
+- **Streaming charts:** every run reads the JustWatch and FlixPatrol charts of the countries [Pictorium](https://github.com/Eful97/Pictorium) offers. Each charting title is checked once a day (weekly when already 4K), up to 200 per run, never-checked titles first.
 - **New titles:** added with any real release (4K, 1080p, 720p, SD). Cinema recordings (CAM, TS, telesync) are ignored. A title with nothing else waits 8 weeks on the watch list, then is dropped, unless someone requests it again.
 - **Existing titles:** quality only goes up, never down on one observation. A new format is added at once, a stored one is removed after 2 checks in a row without it. IMAX is kept.
 - **Old films:** before 1990 a format needs 2 separate releases declaring it, because fan upscales often carry fake labels.
