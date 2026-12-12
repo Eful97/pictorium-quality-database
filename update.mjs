@@ -278,6 +278,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
         paths = seasonsToTry.map((n) => `series/${encodeURIComponent(`${id}:${n}:1`)}`)
       }
       for (const streamPath of paths) {
+        if (streamPath !== paths[0]) await sleep(SPACING_MS) // the S01E01 fallback is a request too
         const res = await get(fetchImpl, `${TORRENTIO}/stream/${streamPath}.json`)
         log(`torrentio ${id}: ${res.status}`)
         if (shouldStopOnHttpStatus(res.status, res.headers)) { stopped = res.status; break }

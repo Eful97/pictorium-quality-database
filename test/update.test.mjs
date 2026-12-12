@@ -230,6 +230,18 @@ test("series: a release on the middle season skips the S01E01 request", async ()
   assert.ok(!log.some((u) => u.includes("tt5000004%3A1%3A1")))
 })
 
+test("series: the S01E01 fallback waits between the two Torrentio requests", async () => {
+  const dir = setup({})
+  const log = []
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
+  const f = fakeFetch({ issues, kind: { tt5000004: "series" }, streams: { tt5000004: [] }, log })
+  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f, sleep: async (ms) => { log.push(`sleep ${ms}`) } })
+  const first = log.findIndex((u) => u.includes("tt5000004%3A2%3A1"))
+  const second = log.findIndex((u) => u.includes("tt5000004%3A1%3A1"))
+  assert.ok(first >= 0 && second > first)
+  assert.ok(log.slice(first, second).includes("sleep 1100"))
+})
+
 test("MEDIA=tv discovers only series, MEDIA=movie only movies", async () => {
   for (const [media, absent] of [["tv", "/discover/movie"], ["movie", "/discover/tv"]]) {
     const dir = setup({})
