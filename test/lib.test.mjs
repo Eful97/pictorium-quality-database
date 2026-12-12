@@ -188,3 +188,12 @@ test("statsBlock counts 4K/FHD/HD and the watch list; applyStats swaps only the 
   assert.equal(out, ["top", block, "bottom"].join("\n"))
   assert.equal(applyStats("no markers", block), "no markers")
 })
+
+test("classifyFindResult: an id filed as both goes to the record with more votes", () => {
+  const found = (movie, tv) => ({ movie_results: [{ vote_count: movie, release_date: "1999-10-15" }], tv_results: [{ vote_count: tv, first_air_date: "2020-01-01" }] })
+  assert.equal(classifyFindResult(found(30000, 2)), "movie")
+  assert.equal(classifyFindResult(found(1, 500)), "series")
+  assert.equal(classifyFindResult(found(3, 3)), "ambiguous")
+  assert.equal(releaseYear(found(1, 500), "series"), 2020)
+  assert.equal(releaseYear(found(30000, 2), "movie"), 1999)
+})

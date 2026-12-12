@@ -118,19 +118,26 @@ export function selectCandidate(streams) {
   return best
 }
 
+/**
+ * TMDB sometimes files one IMDb id as both a movie and a series (e.g. a stray TV
+ * record on a famous film): the record with more votes wins, a tie stays ambiguous.
+ */
 export function classifyFindResult(json) {
   const movies = Array.isArray(json?.movie_results) ? json.movie_results : null
   const series = Array.isArray(json?.tv_results) ? json.tv_results : null
   if (!movies || !series) return "unknown"
   if (movies.length > 0 && series.length === 0) return "movie"
   if (series.length > 0 && movies.length === 0) return "series"
-  if (movies.length > 0 && series.length > 0) return "ambiguous"
+  if (movies.length > 0 && series.length > 0) {
+    const gap = (Number(movies[0]?.vote_count) || 0) - (Number(series[0]?.vote_count) || 0)
+    return gap > 0 ? "movie" : gap < 0 ? "series" : "ambiguous"
+  }
   return "unknown"
 }
 
-/** Release year from a TMDB /find result (first movie or series hit), or null. */
-export function releaseYear(json) {
-  const d = json?.movie_results?.[0]?.release_date ?? json?.tv_results?.[0]?.first_air_date
+/** Release year from a TMDB /find result (the hit matching `kind`, else the first one), or null. */
+export function releaseYear(json, kind) {
+  const d = (kind === "series" ? undefined : json?.movie_results?.[0]?.release_date) ?? json?.tv_results?.[0]?.first_air_date
   const y = typeof d === "string" ? Number(d.slice(0, 4)) : NaN
   return Number.isInteger(y) && y > 1800 ? y : null
 }

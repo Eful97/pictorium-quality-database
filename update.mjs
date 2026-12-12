@@ -221,7 +221,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       if (res.ok) {
         const found = await res.json()
         kind = classifyFindResult(found)
-        year = releaseYear(found)
+        year = releaseYear(found, kind)
         tvId = found?.tv_results?.[0]?.id
       }
       else { tried.add(id); log(`tmdb find ${id}: ${res.status}`); continue }
