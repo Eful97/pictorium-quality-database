@@ -60,7 +60,7 @@ Three GitHub Actions do the work, using TMDB, Torrentio and, for the charts, Jus
 
 **Update movies** (several times a day) checks a batch of movies on Torrentio and commits the changes.
 
-**Update series** (three times a day, 07:17, 15:17 and 23:17 UTC, plus manual runs) does the same for TV series. A scheduled run checks up to 600 titles; a manual run can add many at once with the inputs `max_titles` (default 1000) and `boost` (default 3, a multiplier for the discovery cap and the catalog pages). A series is rated on episode 1 of its middle season (4 seasons: the 2nd); if that has no real release, episode 1 of season 1 is tried too. The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
+**Update series** (three times a day, 07:17, 15:17 and 23:17 UTC, plus manual runs) does the same for TV series. It has the same limits and options as the movie one. A series is rated on episode 1 of its middle season (4 seasons: the 2nd); if that has no real release, episode 1 of season 1 is tried too. The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
 
 - **Which titles:** open requests, today's streaming charts, the waiting list, recent popular movies, a rotating backfill of the most-voted movies of all time, and the titles checked longest ago (every title is rechecked about every 12 weeks).
 - **Streaming charts:** every run reads the JustWatch and FlixPatrol charts of the countries [Pictorium](https://github.com/Eful97/Pictorium) offers. Each charting title is checked once a day (weekly when already 4K), up to 200 per run, never-checked titles first.
@@ -73,6 +73,6 @@ Three GitHub Actions do the work, using TMDB, Torrentio and, for the charts, Jus
 
 **Other files:** `provenance.json` records when each title was last observed and what it was before its last change. `state.json` holds the waiting list and the check dates.
 
-**Setup:** add the repo secret `TMDB_API_KEY`. To run by hand: Actions, pick the workflow, Run workflow. The `dry_run` of Update movies is on by default and makes 3 real requests and writes nothing; for Update series it is off by default.
+**Setup:** add the repo secret `TMDB_API_KEY`. To run by hand: Actions, pick the workflow, Run workflow. The `dry_run` of both update workflows is on by default: it makes 3 real requests and writes nothing.
 
 </details>

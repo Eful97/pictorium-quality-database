@@ -1,6 +1,6 @@
 name: Update series
 
-# Schedule (offset from the movie workflow) plus manual bursts. Shares the
+# Schedule (offset from the movie workflow) plus manual runs. Shares the
 # concurrency group of the movie workflow, so the two queue and never run
 # together. Issue events never trigger privileged code.
 # Issue text is read by update.mjs as data (regex for an IMDb id) and is never
@@ -13,15 +13,7 @@ on:
       dry_run:
         description: "Do 3 real requests and write nothing (checks the runner is not blocked)"
         type: boolean
-        default: false
-      max_titles:
-        description: "Stop after this many titles (about 2 s each; the job stops at 90 minutes). Scheduled runs use 600"
-        type: string
-        default: "1000"
-      boost:
-        description: "Multiplier for the discovery cap and the catalog pages read per run"
-        type: string
-        default: "3"
+        default: true
 
 permissions:
   contents: write
@@ -34,7 +26,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -68,8 +60,6 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
-          BOOST: ${{ inputs.boost || '1' }}
-          MAX_REQUESTS: ${{ inputs.max_titles || '600' }}
         run: node update.mjs
       - name: Commit
         if: ${{ !inputs.dry_run }}
