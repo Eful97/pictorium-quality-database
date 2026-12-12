@@ -14226,5 +14226,6 @@
 "tt5222918":{"quality":"FHD","formats":[]},
 "tt6574146":{"quality":"FHD","formats":["hdr"]},
 "tt34491649":{"quality":"FHD","formats":[]},
-"tt44766123":{"quality":"4K","formats":["hdr"]}
+"tt44766123":{"quality":"4K","formats":["hdr"]},
+"tt9813792":{"quality":"4K","formats":["dv","hdr10plus"]}
 }
