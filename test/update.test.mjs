@@ -4,6 +4,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { run } from "../update.mjs"
+import { isDue } from "../lib.mjs"
 
 const NOW = Date.parse("2026-12-01T00:00:00Z")
 
@@ -277,6 +278,17 @@ test("catalog cursor stays on a page with titles the run did not reach", async (
   assert.equal(read(dir, "state.json").cursor, 7)
   await run({ ...base, dir, fetchImpl: f })
   assert.equal(read(dir, "state.json").cursor, 17)
+})
+
+test("isDue: 4K with HDR waits 90 days, plain 4K a week, lower quality a day", () => {
+  const due = (quality, formats, checkedOn) => isDue({ quality, formats }, checkedOn, Date.parse("2026-12-01T12:00:00Z"))
+  assert.equal(due("4K", ["dv"], "2026-10-01"), false)
+  assert.equal(due("4K", ["dv"], "2026-09-01"), true)
+  assert.equal(due("4K", ["atmos"], "2026-11-23"), true)
+  assert.equal(due("4K", [], "2026-11-30"), false)
+  assert.equal(due("FHD", [], "2026-11-30"), true)
+  assert.equal(due("FHD", [], "2026-12-01"), false)
+  assert.equal(due("4K", ["dv"], undefined), true)
 })
 
 test("charts: known and new titles are checked, wrong type, checked today and fresh 4K are not", async () => {

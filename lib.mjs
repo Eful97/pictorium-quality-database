@@ -240,6 +240,18 @@ export function parseIssueTitleId(body) {
 
 // ---- queue ------------------------------------------------------------------
 
+export const SETTLED_DAYS = 90 // 4K with HDR or Dolby Vision: nothing important left to find
+export const PLAIN_4K_DAYS = 7 // 4K still without HDR; anything below 4K is due every day
+
+/** Whether a title is old enough a check to be looked at again. Never checked is always due. */
+export function isDue(entry, checkedOn, now) {
+  const last = Date.parse(checkedOn)
+  if (!Number.isFinite(last)) return true
+  const hdr = entry?.formats?.some((f) => f === "hdr" || f === "hdr10plus" || f === "dv")
+  const days = entry?.quality !== "4K" ? 1 : hdr ? SETTLED_DAYS : PLAIN_4K_DAYS
+  return now - last >= days * 86400000
+}
+
 export function isExpired(entry, now) {
   const t = Date.parse(entry?.firstSeen)
   return !Number.isFinite(t) || now - t > WAITING_TTL_DAYS * 86400000
@@ -283,7 +295,7 @@ const byOldestChecked = (checked) => (a, b) => {
  * Ordered, deduplicated work list: issues, waiting, priority rechecks,
  * discovery, then a refresh slice of the oldest-checked known ids.
  */
-export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], strictIds: strict = [], chartIds = [], discoveryIds, known, checked, skip, caps = CAPS }) {
+export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], strictIds: strict = [], chartIds = [], discoveryIds, known, checked, skip, caps = CAPS, due = () => true }) {
   const queue = []
   const taken = new Set()
   const push = (ids, via, cap, filter) => {
@@ -300,10 +312,10 @@ export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], s
   // Stable sort without an id tie-break: the home countries' order is kept.
   push([...chartIds].sort((a, b) => (checked[a] ?? "").localeCompare(checked[b] ?? "")), "chart", caps.chart ?? 0)
   push(waitingIds, "waiting", caps.waiting)
-  push([...priority].sort(byOldestChecked(checked)), "priority", caps.priority)
+  push([...priority].sort(byOldestChecked(checked)), "priority", caps.priority, due)
   push([...strict].sort(byOldestChecked(checked)), "strict", caps.strict ?? 0)
   push(discoveryIds, "discovery", caps.discovery, (id) => !known.has(id))
-  push([...known].sort(byOldestChecked(checked)), "refresh", caps.refresh)
+  push([...known].sort(byOldestChecked(checked)), "refresh", caps.refresh, due)
   return queue
 }
 

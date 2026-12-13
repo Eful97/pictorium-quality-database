@@ -16,12 +16,11 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
-  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, classifyFindResult, isExpired, middleSeason,
+  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, isDue, classifyFindResult, isExpired, middleSeason,
   minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "./lib.mjs"
 import { fetchCharts } from "./charts.mjs"
 
-const CHART_4K_DAYS = 7 // a charting title already in 4K is rechecked weekly, the others daily
 const TORRENTIO = "https://torrentio.strem.fun"
 const TMDB = "https://api.themoviedb.org/3"
 const SPACING_MS = 2200
@@ -212,11 +211,9 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
         toImdb.set(tag, imdbOf.get(tag) ?? await tmdbToImdb(fetchImpl, key, tmdbId, type))
       }))
     }
-    const today = nowIso.slice(0, 10)
-    const fresh4k = (id) => specs[id]?.quality === "4K" && now - Date.parse(state.checked[id]) < CHART_4K_DAYS * DAY
     for (const e of entries) {
       const id = e.imdb ?? toImdb.get(`${e.type}:${e.tmdb}`)
-      if (!id || !IMDB_ID_RE.test(id) || chartIds.includes(id) || state.skip[id] || state.checked[id] === today || fresh4k(id)) continue
+      if (!id || !IMDB_ID_RE.test(id) || chartIds.includes(id) || state.skip[id] || !isDue(specs[id], state.checked[id], now)) continue
       if (state.expired[id]) { delete state.expired[id]; dirty = true } // charting again lifts the expiry
       chartIds.push(id)
     }
@@ -226,6 +223,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     issueIds: issueIds.filter(inMedia), waitingIds: waitingIds.filter(inMedia),
     priorityIds: waitingOnly ? [] : priorityIds(specs, provenance, now).filter(inMedia), strictIds: waitingOnly ? [] : strictIds(specs, provenance).filter(inMedia),
     chartIds, discoveryIds, known: waitingOnly ? new Set() : new Set([...known].filter(inMedia)), checked: state.checked, skip: state.skip, caps,
+    due: (id) => isDue(specs[id], state.checked[id], now),
   })
   log(`queue: ${queue.length} (issues ${issueIds.length}, waiting ${waitingIds.length}, discovery ${discoveryIds.length}, via ${[...new Set(queue.map((q) => q.via))].join("/")})`)
 
