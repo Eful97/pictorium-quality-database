@@ -11,7 +11,8 @@
 // WAITING_ONLY=1 (only recheck the waiting list: no issues, discovery or refresh).
 // CHARTS_ONLY=1 (no discovery, backfill, priority or strict rechecks: charts,
 // issues, waiting list and a few titles still below 4K).
-// Torrentio is queried serially (>= 2200 ms apart); 401/403/429/Retry-After
+// Torrentio is queried serially (>= 2200 ms apart); 429/Retry-After
+// pauses and retries, at most 3 times per run; after that, or on 401/403, it
 // stops the run, keeps the progress made so far and leaves unprocessed
 // issues open. No raw responses, links or hashes are stored.
 import fs from "node:fs"
@@ -26,6 +27,8 @@ import { fetchCharts } from "./charts.mjs"
 const TORRENTIO = "https://torrentio.strem.fun"
 const TMDB = "https://api.themoviedb.org/3"
 const SPACING_MS = 2200
+const PAUSES_MS = [60000, 180000, 300000] // one per block met in a run
+const MAX_PAUSE_MS = 600000 // a longer Retry-After stops the run instead
 const TMDB_BATCH = 8
 const TIMEOUT_MS = 10000
 const DRY_LIMIT = 3
@@ -231,6 +234,21 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   })
   log(`queue: ${queue.length} (issues ${issueIds.length}, waiting ${waitingIds.length}, discovery ${discoveryIds.length}, via ${[...new Set(queue.map((q) => q.via))].join("/")})`)
 
+  // A block (429 or Retry-After) is waited out and the same request sent again.
+  let pauses = 0
+  const torrentio = async (streamPath, id) => {
+    for (;;) {
+      const res = await get(fetchImpl, `${TORRENTIO}/stream/${streamPath}.json`)
+      log(`torrentio ${id}: ${res.status}${res.ok ? "" : ` retry-after=${res.headers?.get?.("retry-after") ?? "none"}`}`)
+      if (res.status === 401 || res.status === 403 || !shouldStopOnHttpStatus(res.status, res.headers)) return res
+      const asked = (Number(res.headers?.get?.("retry-after")) || 0) * 1000
+      if (pauses >= PAUSES_MS.length || asked > MAX_PAUSE_MS) return res
+      const wait = Math.max(PAUSES_MS[pauses++], asked)
+      log(`blocked, pausing ${wait / 1000} s (${pauses}/${PAUSES_MS.length})`)
+      await sleep(wait)
+    }
+  }
+
   // 3. Process serially.
   const tried = new Set()
   const issueDone = (id, outcome) => { for (const number of issueById.get(id) ?? []) results.push({ number, id, outcome }) }
@@ -267,29 +285,21 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
 
     let streams = null
     try {
-      // A series is rated on episode 1 of its middle season (the series id itself has no streams);
-      // when that gives no real release, season 1 episode 1 is tried too.
-      let paths = [`movie/${encodeURIComponent(id)}`]
+      // A series is rated on episode 1 of its middle season (the series id itself has no streams).
+      let streamPath = `movie/${encodeURIComponent(id)}`
       if (kind === "series") {
         let seasons = null
         try {
           const r = await get(fetchImpl, `${TMDB}/tv/${tvId}?api_key=${encodeURIComponent(key)}`)
           if (r.ok) seasons = (await r.json())?.number_of_seasons
         } catch { /* fall back to season 1 */ }
-        const seasonsToTry = [...new Set([middleSeason(seasons), 1])]
-        paths = seasonsToTry.map((n) => `series/${encodeURIComponent(`${id}:${n}:1`)}`)
+        streamPath = `series/${encodeURIComponent(`${id}:${middleSeason(seasons)}:1`)}`
       }
-      for (const streamPath of paths) {
-        if (streamPath !== paths[0]) await sleep(SPACING_MS) // the S01E01 fallback is a request too
-        const res = await get(fetchImpl, `${TORRENTIO}/stream/${streamPath}.json`)
-        log(`torrentio ${id}: ${res.status}${res.ok ? "" : ` retry-after=${res.headers?.get?.("retry-after") ?? "none"}`}`)
-        if (shouldStopOnHttpStatus(res.status, res.headers)) { stopped = res.status; break }
-        if (!res.ok) continue
+      const res = await torrentio(streamPath, id)
+      if (shouldStopOnHttpStatus(res.status, res.headers)) stopped = res.status
+      else if (res.ok) {
         const body = await res.json()
-        const found = Array.isArray(body?.streams) ? body.streams : null
-        if (!found) continue
-        streams = found
-        if (selectCandidate(found)) break
+        if (Array.isArray(body?.streams)) streams = body.streams
       }
       if (stopped) break
     } catch { streams = null }

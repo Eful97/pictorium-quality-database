@@ -118,6 +118,23 @@ test("429 stops the run, keeps earlier progress, leaves the rest of the issues o
   assert.ok(read(dir, "av-specs.json").tt5000001)
 })
 
+test("429 is waited out and the same title is asked again", async () => {
+  const dir = setup({})
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000001" }]
+  const f = fakeFetch({ issues, streams: { tt5000001: [{ title: "X 2160p" }] } })
+  let blocked = false
+  const once = async (url, init) => {
+    if (!url.includes("/stream/") || blocked) return f(url, init)
+    blocked = true
+    return new Response("x", { status: 429 })
+  }
+  const waits = []
+  const r = await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: once, sleep: async (ms) => { waits.push(ms) } })
+  assert.equal(r.stopped, null)
+  assert.ok(waits.includes(60000))
+  assert.ok(read(dir, "av-specs.json").tt5000001)
+})
+
 test("dry-run: at most 3 queue items, nothing written", async () => {
   const specs = Object.fromEntries(["tt0000001", "tt0000002", "tt0000003", "tt0000004", "tt0000005"].map((id) => [id, { quality: "4K", formats: [] }]))
   const dir = setup(specs)
@@ -212,35 +229,14 @@ test("series: queried via episode 1 of the middle season (4 seasons -> 2) and ad
   assert.equal(read(dir, "state.json").skip.tt5000004, undefined)
 })
 
-test("series: no release on the middle season -> falls back to S01E01", async () => {
-  const dir = setup({}, { skip: { tt5000004: "series" } })
-  const log = []
-  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
-  const f = fakeFetch({ issues, kind: { tt5000004: "series" }, streams: { tt5000004: [{ title: "Show CAM" }], "tt5000004:1": [{ title: "Show S01E01 1080p" }] }, log })
-  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
-  assert.ok(log.some((u) => u.includes("tt5000004%3A2%3A1")) && log.some((u) => u.includes("tt5000004%3A1%3A1")))
-  assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "FHD", formats: [] })
-})
-
-test("series: a release on the middle season skips the S01E01 request", async () => {
-  const dir = setup({}, { skip: { tt5000004: "series" } })
-  const log = []
-  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
-  const f = fakeFetch({ issues, kind: { tt5000004: "series" }, streams: { tt5000004: [{ title: "Show 1080p" }] }, log })
-  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
-  assert.ok(!log.some((u) => u.includes("tt5000004%3A1%3A1")))
-})
-
-test("series: the S01E01 fallback waits between the two Torrentio requests", async () => {
+test("series: only the middle season is requested, even without a real release", async () => {
   const dir = setup({})
   const log = []
   const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
-  const f = fakeFetch({ issues, kind: { tt5000004: "series" }, streams: { tt5000004: [] }, log })
-  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f, sleep: async (ms) => { log.push(`sleep ${ms}`) } })
-  const first = log.findIndex((u) => u.includes("tt5000004%3A2%3A1"))
-  const second = log.findIndex((u) => u.includes("tt5000004%3A1%3A1"))
-  assert.ok(first >= 0 && second > first)
-  assert.ok(log.slice(first, second).includes("sleep 2200"))
+  const f = fakeFetch({ issues, kind: { tt5000004: "series" }, streams: { tt5000004: [{ title: "Show CAM" }] }, log })
+  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
+  assert.equal(log.filter((u) => u.includes("/stream/")).length, 1)
+  assert.ok(read(dir, "state.json").waiting.tt5000004)
 })
 
 test("MEDIA=tv discovers only series, MEDIA=movie only movies", async () => {
