@@ -58,6 +58,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: movie
+          CHARTS_ONLY: "1"
         run: node update.mjs
       - name: Commit
         if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}

@@ -60,6 +60,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
+          CHARTS_ONLY: "1"
         run: node update.mjs
       - name: Commit
         if: ${{ !inputs.dry_run }}

@@ -3,7 +3,7 @@ name: Missing-title check
 # Read-only: TMDB only (never Torrentio), writes no data files, only one issue.
 on:
   schedule:
-    - cron: "0 2 * * *" # every day 02:00 UTC, before the first update run (03:17)
+    - cron: "17 0 * * *" # every day 00:17 UTC, before the first update run (01:47)
   workflow_dispatch:
 
 permissions:

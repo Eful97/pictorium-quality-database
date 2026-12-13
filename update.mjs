@@ -9,6 +9,8 @@
 // Optional: MEDIA=movie|tv (only that kind; default both), BOOST=n (n x the
 // discovery cap and catalog pages), MAX_REQUESTS=n (stop after n titles),
 // WAITING_ONLY=1 (only recheck the waiting list: no issues, discovery or refresh).
+// CHARTS_ONLY=1 (no discovery, backfill, priority or strict rechecks: charts,
+// issues, waiting list and a few titles still below 4K).
 // Torrentio is queried serially (>= 2200 ms apart); 401/403/429/Retry-After
 // stops the run, keeps the progress made so far and leaves unprocessed
 // issues open. No raw responses, links or hashes are stored.
@@ -27,6 +29,7 @@ const SPACING_MS = 2200
 const TMDB_BATCH = 8
 const TIMEOUT_MS = 10000
 const DRY_LIMIT = 3
+const CHARTS_ONLY_REFRESH = 20 // titles below 4K per run, so one that left the charts can still move up
 const DAY = 86400000
 
 const readJson = (file, fallback) => {
@@ -136,10 +139,11 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const results = []
   const media = env.MEDIA === "movie" || env.MEDIA === "tv" ? env.MEDIA : null
   const waitingOnly = env.WAITING_ONLY === "1"
+  const chartsOnly = env.CHARTS_ONLY === "1"
   const boost = Math.max(1, Math.floor(Number(env.BOOST)) || 1)
   const maxRequests = Math.floor(Number(env.MAX_REQUESTS))
   const budget = dryRun ? DRY_LIMIT : maxRequests > 0 ? maxRequests : Infinity
-  const caps = { ...CAPS, discovery: CAPS.discovery * boost, ...(waitingOnly && { waiting: Infinity }) }
+  const caps = { ...CAPS, discovery: CAPS.discovery * boost, ...(waitingOnly && { waiting: Infinity }), ...(chartsOnly && { refresh: CHARTS_ONLY_REFRESH }) }
   // Kind of an id the data already knows (null = unknown); ids of unknown kind are tried by both workflows.
   const mediaOf = (id) => (state.series[id] ? "tv" : specs[id] || state.waiting[id] ? "movie" : null)
   const inMedia = (id) => !media || (mediaOf(id) ?? media) === media
@@ -168,7 +172,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const discoveryIds = []
   const catalogs = [] // backfill windows of this run; their cursors move after processing
   const imdbOf = new Map() // "type:tmdbId" -> IMDb id (null = TMDB has none)
-  if (!dryRun && !waitingOnly) {
+  if (!dryRun && !waitingOnly && !chartsOnly) {
     const cursor = Number.isInteger(state.cursor) && state.cursor >= 1 ? state.cursor : 1
     const tvCursor = Number.isInteger(state.tvCursor) && state.tvCursor >= 1 ? state.tvCursor : 1
     const pages = CATALOG_PAGES * boost
@@ -193,7 +197,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
   }
   // Ids found by check-missing.mjs (ephemeral file, never committed); same filters as discovery.
-  if (!dryRun && !waitingOnly) {
+  if (!dryRun && !waitingOnly && !chartsOnly) {
     const missing = readJson(file("missing.json"), [])
     for (const id of Array.isArray(missing) ? missing : []) {
       if (typeof id === "string" && IMDB_ID_RE.test(id) && !discoveryIds.includes(id) && !known.has(id) && !state.expired[id] && !state.waiting[id]) discoveryIds.push(id)
@@ -221,8 +225,8 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   }
   const queue = buildQueue({
     issueIds: issueIds.filter(inMedia), waitingIds: waitingIds.filter(inMedia),
-    priorityIds: waitingOnly ? [] : priorityIds(specs, provenance, now).filter(inMedia), strictIds: waitingOnly ? [] : strictIds(specs, provenance).filter(inMedia),
-    chartIds, discoveryIds, known: waitingOnly ? new Set() : new Set([...known].filter(inMedia)), checked: state.checked, skip: state.skip, caps,
+    priorityIds: waitingOnly || chartsOnly ? [] : priorityIds(specs, provenance, now).filter(inMedia), strictIds: waitingOnly || chartsOnly ? [] : strictIds(specs, provenance).filter(inMedia),
+    chartIds, discoveryIds, known: waitingOnly ? new Set() : new Set([...known].filter((id) => inMedia(id) && !(chartsOnly && specs[id].quality === "4K"))), checked: state.checked, skip: state.skip, caps,
     due: (id) => isDue(specs[id], state.checked[id], now),
   })
   log(`queue: ${queue.length} (issues ${issueIds.length}, waiting ${waitingIds.length}, discovery ${discoveryIds.length}, via ${[...new Set(queue.map((q) => q.via))].join("/")})`)

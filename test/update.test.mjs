@@ -280,6 +280,17 @@ test("catalog cursor stays on a page with titles the run did not reach", async (
   assert.equal(read(dir, "state.json").cursor, 17)
 })
 
+test("CHARTS_ONLY: no discovery; outside the charts only titles below 4K are rechecked", async () => {
+  const dir = setup({ tt6000001: { quality: "FHD", formats: [] }, tt6000002: { quality: "4K", formats: [] } })
+  const log = []
+  const f = fakeFetch({ log, jw: { movie0: ["tt6000003"] }, streams: {} })
+  await run({ ...base, dir, env: { ...base.env, MEDIA: "movie", CHARTS_ONLY: "1" }, fetchImpl: f })
+  assert.ok(!log.some((u) => u.includes("/discover/")))
+  assert.ok(log.some((u) => u.includes("/stream/movie/tt6000001")))
+  assert.ok(log.some((u) => u.includes("/stream/movie/tt6000003")))
+  assert.ok(!log.some((u) => u.includes("tt6000002")))
+})
+
 test("isDue: 4K with HDR waits 90 days, plain 4K a week, lower quality a day", () => {
   const due = (quality, formats, checkedOn) => isDue({ quality, formats }, checkedOn, Date.parse("2026-12-01T12:00:00Z"))
   assert.equal(due("4K", ["dv"], "2026-10-01"), false)
