@@ -239,7 +239,7 @@ test("series: the S01E01 fallback waits between the two Torrentio requests", asy
   const first = log.findIndex((u) => u.includes("tt5000004%3A2%3A1"))
   const second = log.findIndex((u) => u.includes("tt5000004%3A1%3A1"))
   assert.ok(first >= 0 && second > first)
-  assert.ok(log.slice(first, second).includes("sleep 1100"))
+  assert.ok(log.slice(first, second).includes("sleep 2200"))
 })
 
 test("MEDIA=tv discovers only series, MEDIA=movie only movies", async () => {

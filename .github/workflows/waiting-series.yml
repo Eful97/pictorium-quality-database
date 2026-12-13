@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       max_titles:
-        description: "Stop after this many titles (about 2 s each; the job stops at 60 minutes). Scheduled runs use 400"
+        description: "Stop after this many titles (about 3 s each; the job stops at 60 minutes). Scheduled runs use 400"
         type: string
         default: "1000"
 

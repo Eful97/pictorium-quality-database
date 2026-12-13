@@ -9,7 +9,7 @@
 // Optional: MEDIA=movie|tv (only that kind; default both), BOOST=n (n x the
 // discovery cap and catalog pages), MAX_REQUESTS=n (stop after n titles),
 // WAITING_ONLY=1 (only recheck the waiting list: no issues, discovery or refresh).
-// Torrentio is queried serially (>= 1100 ms apart); 401/403/429/Retry-After
+// Torrentio is queried serially (>= 2200 ms apart); 401/403/429/Retry-After
 // stops the run, keeps the progress made so far and leaves unprocessed
 // issues open. No raw responses, links or hashes are stored.
 import fs from "node:fs"
@@ -24,7 +24,7 @@ import { fetchCharts } from "./charts.mjs"
 const CHART_4K_DAYS = 7 // a charting title already in 4K is rechecked weekly, the others daily
 const TORRENTIO = "https://torrentio.strem.fun"
 const TMDB = "https://api.themoviedb.org/3"
-const SPACING_MS = 1100
+const SPACING_MS = 2200
 const TMDB_BATCH = 8
 const TIMEOUT_MS = 10000
 const DRY_LIMIT = 3
@@ -280,7 +280,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       for (const streamPath of paths) {
         if (streamPath !== paths[0]) await sleep(SPACING_MS) // the S01E01 fallback is a request too
         const res = await get(fetchImpl, `${TORRENTIO}/stream/${streamPath}.json`)
-        log(`torrentio ${id}: ${res.status}`)
+        log(`torrentio ${id}: ${res.status}${res.ok ? "" : ` retry-after=${res.headers?.get?.("retry-after") ?? "none"}`}`)
         if (shouldStopOnHttpStatus(res.status, res.headers)) { stopped = res.status; break }
         if (!res.ok) continue
         const body = await res.json()
