@@ -6,7 +6,7 @@ name: Waiting movies
 # interpolated into a shell step.
 on:
   schedule:
-    - cron: "47 1,9,17 * * *"
+    - cron: "47 1 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

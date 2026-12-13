@@ -6,7 +6,7 @@ name: Waiting series
 # interpolated into a shell step.
 on:
   schedule:
-    - cron: "47 5,13,21 * * *"
+    - cron: "47 5 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
