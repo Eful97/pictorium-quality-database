@@ -130,7 +130,7 @@ test("429 is waited out and the same title is asked again", async () => {
   const waits = []
   const r = await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: once, sleep: async (ms) => { waits.push(ms) } })
   assert.equal(r.stopped, null)
-  assert.ok(waits.includes(60000))
+  assert.ok(waits.includes(180000))
   assert.ok(read(dir, "av-specs.json").tt5000001)
 })
 

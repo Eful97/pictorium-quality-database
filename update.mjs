@@ -27,7 +27,7 @@ import { fetchCharts } from "./charts.mjs"
 const TORRENTIO = "https://torrentio.strem.fun"
 const TMDB = "https://api.themoviedb.org/3"
 const SPACING_MS = 2200
-const PAUSES_MS = [60000, 180000, 300000] // one per block met in a run
+const PAUSES_MS = [180000, 300000, 600000] // one per block met in a run
 const MAX_PAUSE_MS = 600000 // a longer Retry-After stops the run instead
 const TMDB_BATCH = 8
 const TIMEOUT_MS = 10000

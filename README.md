@@ -67,7 +67,7 @@ Three GitHub Actions do the work, using TMDB, Torrentio and, for the charts, Jus
 - **New titles:** added with any real release (4K, 1080p, 720p, SD). Cinema recordings (CAM, TS, telesync) are ignored. A title with nothing else waits 8 weeks on the watch list, then is dropped, unless someone requests it again.
 - **Existing titles:** quality only goes up, never down on one observation. A new format is added at once, a stored one is removed after 2 checks in a row without it. IMAX is kept.
 - **Old films:** before 1990 a format needs 2 separate releases declaring it, because fan upscales often carry fake labels.
-- **Rate limit:** requests go one at a time. On a 429 the run pauses (1, 3, then 5 minutes, or longer if Torrentio asks, up to 10) and retries the same title. After the third pause, or on 401/403, progress is kept and the run ends red.
+- **Rate limit:** requests go one at a time. On a 429 the run pauses (3, 5, then 10 minutes, or longer if Torrentio asks, up to 10) and retries the same title. After the third pause, or on 401/403, progress is kept and the run ends red.
 
 **Missing-title check** (daily) writes no data. It opens or updates two issues, one for movies (label `missing-check`) and one for TV series (label `missing-check-series`), each listing popular titles not tracked yet and titles not checked for over 12 weeks. Titles in `missing-ignore.json` are skipped.
 

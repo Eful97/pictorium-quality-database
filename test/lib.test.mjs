@@ -81,6 +81,15 @@ test("buildQueue: caps per source, dedupe, skip, refresh oldest first", () => {
   ])
 })
 
+test("buildQueue: waiting titles go oldest checked first, so a cut run starves none", () => {
+  const q = buildQueue({
+    issueIds: [], waitingIds: ["tt2000001", "tt2000002", "tt2000003"], discoveryIds: [], known: new Set(), skip: {},
+    checked: { tt2000001: "2026-12-14", tt2000002: "2026-12-11" },
+    caps: { issues: 0, waiting: 2, discovery: 0, refresh: 0 },
+  })
+  assert.deepEqual(q.map((x) => x.id), ["tt2000003", "tt2000002"])
+})
+
 test("priorityIds: bot entries below 4K or added within 12 weeks; curated never", () => {
   const now = Date.parse("2026-12-01T00:00:00Z")
   const specs = { tt0000001: { quality: "FHD" }, tt0000002: { quality: "4K" }, tt0000003: { quality: "4K" }, tt0000004: { quality: "FHD" } }

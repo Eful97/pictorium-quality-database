@@ -308,7 +308,7 @@ export function buildQueue({ issueIds, waitingIds, priorityIds: priority = [], s
   push(issueIds, "issue", caps.issues)
   // Stable sort without an id tie-break: the home countries' order is kept.
   push([...chartIds].sort((a, b) => (checked[a] ?? "").localeCompare(checked[b] ?? "")), "chart", caps.chart ?? 0)
-  push(waitingIds, "waiting", caps.waiting)
+  push([...waitingIds].sort(byOldestChecked(checked)), "waiting", caps.waiting)
   push([...priority].sort(byOldestChecked(checked)), "priority", caps.priority, due)
   push([...strict].sort(byOldestChecked(checked)), "strict", caps.strict ?? 0)
   push(discoveryIds, "discovery", caps.discovery, (id) => !known.has(id))
