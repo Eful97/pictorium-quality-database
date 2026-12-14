@@ -239,7 +239,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const torrentio = async (streamPath, id) => {
     for (;;) {
       const res = await get(fetchImpl, `${TORRENTIO}/stream/${streamPath}.json`)
-      log(`torrentio ${id}: ${res.status}${res.ok ? "" : ` retry-after=${res.headers?.get?.("retry-after") ?? "none"}`}`)
+      log(`torrentio ${id}: ${res.status} cache=${res.headers?.get?.("cf-cache-status") ?? "none"}${res.ok ? "" : ` retry-after=${res.headers?.get?.("retry-after") ?? "none"}`}`)
       if (res.status === 401 || res.status === 403 || !shouldStopOnHttpStatus(res.status, res.headers)) return res
       const asked = (Number(res.headers?.get?.("retry-after")) || 0) * 1000
       if (pauses >= PAUSES_MS.length || asked > MAX_PAUSE_MS) return res
