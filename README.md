@@ -60,7 +60,7 @@ Three GitHub Actions do the work, using TMDB, Torrentio and, for the charts, Jus
 
 **Update movies** (several times a day) checks a batch of movies on Torrentio and commits the changes.
 
-**Update series** (three times a day, 07:17, 15:17 and 23:17 UTC, plus manual runs) does the same for TV series. It has the same limits and options as the movie one. A series is rated on episode 1 of its middle season (4 seasons: the 2nd). The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
+**Update series** (three times a day, 07:17, 15:17 and 23:17 UTC, plus manual runs) does the same for TV series. It has the same limits and options as the movie one. A series is rated on S01E01. The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
 
 - **Which titles:** open requests, today's streaming charts, the waiting list, and up to 20 titles per run still below 4K, checked longest ago. The update workflows set `CHARTS_ONLY=1`; without it they also look for recent popular titles, backfill the most-voted of all time and recheck every title. A title is due once a day while below 4K, once a week when it is 4K without HDR, and every 90 days once it is 4K with HDR or Dolby Vision; open requests and the waiting list do not follow this rule.
 - **Streaming charts:** every run reads the JustWatch and FlixPatrol charts of the countries [Pictorium](https://github.com/Eful97/Pictorium) offers. Charting titles are checked when due, up to 200 per run, never-checked titles first.

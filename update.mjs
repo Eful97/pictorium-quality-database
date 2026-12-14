@@ -19,7 +19,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
-  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, isDue, classifyFindResult, isExpired, middleSeason,
+  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, isDue, classifyFindResult, isExpired,
   minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "./lib.mjs"
 import { fetchCharts } from "./charts.mjs"
@@ -259,7 +259,6 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
 
     // Authoritative TMDB gate: movies and series (ambiguous/unknown ids are skipped).
     let kind = "unknown"
-    let tvId = null
     let year = null
     try {
       const res = await get(fetchImpl, `${TMDB}/find/${encodeURIComponent(id)}?external_source=imdb_id&api_key=${encodeURIComponent(key)}`)
@@ -267,7 +266,6 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
         const found = await res.json()
         kind = classifyFindResult(found)
         year = releaseYear(found, kind)
-        tvId = found?.tv_results?.[0]?.id
       }
       else { tried.add(id); log(`tmdb find ${id}: ${res.status}`); continue }
     } catch { tried.add(id); continue }
@@ -285,16 +283,8 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
 
     let streams = null
     try {
-      // A series is rated on episode 1 of its middle season (the series id itself has no streams).
-      let streamPath = `movie/${encodeURIComponent(id)}`
-      if (kind === "series") {
-        let seasons = null
-        try {
-          const r = await get(fetchImpl, `${TMDB}/tv/${tvId}?api_key=${encodeURIComponent(key)}`)
-          if (r.ok) seasons = (await r.json())?.number_of_seasons
-        } catch { /* fall back to season 1 */ }
-        streamPath = `series/${encodeURIComponent(`${id}:${middleSeason(seasons)}:1`)}`
-      }
+      // A series is rated on S01E01 (the series id itself has no streams): the episode asked most, so more often cached.
+      const streamPath = kind === "series" ? `series/${encodeURIComponent(`${id}:1:1`)}` : `movie/${encodeURIComponent(id)}`
       const res = await torrentio(streamPath, id)
       if (shouldStopOnHttpStatus(res.status, res.headers)) stopped = res.status
       else if (res.ok) {
