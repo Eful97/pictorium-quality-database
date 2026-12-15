@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from "node:test"
 import assert from "node:assert/strict"
 import {
@@ -190,8 +191,8 @@ test("statsBlock counts 4K/FHD/HD and the watch list; applyStats swaps only the 
   const specs = { a: { quality: "4K" }, b: { quality: "4K" }, c: { quality: "FHD" }, d: { quality: "HD" }, e: { quality: "SD" } }
   const block = statsBlock(specs, { waiting: { x: {}, y: {}, s: {} }, series: { b: 1, s: 1 } })
   assert.deepEqual(block.split("\n").slice(1, -1), [
-    "### Movies", "- Total: 4", "- 4K: 1", "- Full HD: 1", "- HD: 1", "- Waiting: 2", "",
-    "### TV series", "- Total: 1", "- 4K: 1", "- Full HD: 0", "- HD: 0", "- Waiting: 1",
+    "### Movies", "- Total: 4", "- 4K: 1", "- Full HD: 1", "- HD: 1", "- SD: 1", "- Waiting: 2", "",
+    "### TV series", "- Total: 1", "- 4K: 1", "- Full HD: 0", "- HD: 0", "- SD: 0", "- Waiting: 1",
   ])
   const out = applyStats(["top", "<!-- stats:start -->", "old", "<!-- stats:end -->", "bottom"].join("\n"), block)
   assert.equal(out, ["top", block, "bottom"].join("\n"))
@@ -239,4 +240,18 @@ test("lastAiredSeason: latest aired regular season, no specials/future", () => {
   assert.equal(lastAiredSeason(tv, "2026-12-15"), 2)
   assert.equal(lastAiredSeason({ seasons: [{ season_number: 1, air_date: "2020-01-01" }] }, "2026-12-15"), null) // single season: no second call
   assert.equal(lastAiredSeason({}, "2026-12-15"), null)
+})
+
+test("explicit cinema token wins over a source tag; ambiguous words stay exempt", () => {
+  for (const f of ["Movie.2026.2160p.CAM.WEB-DL", "Movie.2026.1080p.TS.WEBRip", "Movie.2026.1080p.DVD.SCR", "Charlottes.Web.2006.1080p.HDCAM", "Movie.2026.1080p.HDTS.WEB-DL"]) {
+    assert.equal(parseTorrentioRecord({ behaviorHints: { filename: f } }).quality, null, f)
+  }
+  for (const f of ["Cam.2018.1080p.BluRay.mkv", "The.Cam.Girl.2018.2160p.WEB-DL", "Movie.2026.2160p.WEB-DL.x265.ts"]) {
+    assert.ok(parseTorrentioRecord({ behaviorHints: { filename: f } }).quality, f)
+  }
+})
+
+test("a clean filename is not discarded because an addon tag looks like cinema", () => {
+  const p = parseTorrentioRecord({ name: "Torrentio\n1080p TS", title: "Movie.2026.1080p.WEB-DL\n👤 12", behaviorHints: { filename: "Movie.2026.1080p.WEB-DL.mkv" } })
+  assert.equal(p.quality, "FHD")
 })

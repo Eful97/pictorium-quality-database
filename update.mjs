@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 // A/V specs updater. Low volume, serial, additive.
 //
 //   node update.mjs             # normal run (writes files)
@@ -36,6 +37,7 @@ const TIMEOUT_MS = 10000
 const DRY_LIMIT = 3
 const CHARTS_ONLY_REFRESH = 20 // titles below 4K per run, so one that left the charts can still move up
 const DAY = 86400000
+const MAP_TTL_MONTHS = 6
 
 const readJson = (file, fallback) => {
   try { return JSON.parse(fs.readFileSync(file, "utf8")) } catch { return fallback }
@@ -137,7 +139,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   if (!specs || typeof specs !== "object") throw new Error("av-specs.json unreadable")
   let dirty = false
   // Requests per host and status class, for the run summary (429/401/403 and errors are never hidden).
-  const metrics = { calls: {}, blocked: 0, errors: 0 }
+  const metrics = { calls: {}, blocked: 0, errors: 0, secondSampleFailed: 0 }
   const rawFetch = fetchImpl
   fetchImpl = async (url, init) => {
     const host = (() => { try { return new URL(url).hostname } catch { return "other" } })()
@@ -285,23 +287,30 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     let kind = "unknown"
     let year = null
     let tmdbId = null
-    const cached = /^([ms])(\d+)(?::(\d+))?$/.exec(state.map[id] ?? "") // "m1999" | "s2020:12345": no /find again
-    if (cached) {
+    // Mapping cache: "m1999@2612" | "s2020:12345@2612" (kind, year, TMDB id for series, month stamped). Used only while
+    // fresh (< MAP_TTL_MONTHS) and complete (year known); otherwise /find runs again and a changed kind/id is logged.
+    const cached = /^([ms])(\d*)(?::(\d+))?(?:@(\d{2})(\d{2}))?$/.exec(state.map[id] ?? "")
+    const nowMonths = new Date(now).getUTCFullYear() * 12 + new Date(now).getUTCMonth()
+    const fresh = !!cached && !!cached[4] && Number(cached[2]) > 0 && nowMonths - (2000 + Number(cached[4])) * 12 - (Number(cached[5]) - 1) < MAP_TTL_MONTHS
+    if (fresh) {
       kind = cached[1] === "m" ? "movie" : "series"
-      year = Number(cached[2]) || null
+      year = Number(cached[2])
       tmdbId = cached[3] ? Number(cached[3]) : null
     }
-    if (!cached || (kind === "series" && !tmdbId)) try {
+    if (!fresh || (kind === "series" && !tmdbId)) try {
       const res = await get(fetchImpl, `${TMDB}/find/${encodeURIComponent(id)}?external_source=imdb_id&api_key=${encodeURIComponent(key)}`)
       if (res.ok) {
         const found = await res.json()
         kind = classifyFindResult(found)
         year = releaseYear(found, kind)
         tmdbId = found?.tv_results?.[0]?.id ?? null
+        const old = state.map[id]
         if (kind === "movie" || kind === "series") {
-          const m = `${kind === "movie" ? "m" : "s"}${year ?? 0}${kind === "series" && tmdbId ? `:${tmdbId}` : ""}`
-          if (state.map[id] !== m) { state.map[id] = m; dirty = true }
-        }
+          const stamp = new Date(now).toISOString().slice(2, 4) + new Date(now).toISOString().slice(5, 7)
+          const m = `${kind === "movie" ? "m" : "s"}${year ?? ""}${kind === "series" && tmdbId ? `:${tmdbId}` : ""}@${stamp}`
+          if (old && cached && (cached[1] !== m[0] || (cached[3] ?? "") !== (kind === "series" && tmdbId ? String(tmdbId) : ""))) log(`mapping changed ${id}: ${old} -> ${m}`)
+          if (old !== m) { state.map[id] = m; dirty = true }
+        } else if (old) { delete state.map[id]; dirty = true } // TMDB no longer says movie/series: the cached mapping is gone
       }
       else { tried.add(id); log(`tmdb find ${id}: ${res.status}`); continue }
     } catch { tried.add(id); continue }
@@ -318,6 +327,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     if (media && (kind === "series" ? "tv" : "movie") !== media) { tried.add(id); continue } // the other workflow's title; left untouched
 
     let streams = null
+    let secondFailed = false
     try {
       // A series is rated on S01E01 and the latest season premiere (the series id itself has no streams): the episode asked most, so more often cached.
       const streamPath = kind === "series" ? `series/${encodeURIComponent(`${id}:1:1`)}` : `movie/${encodeURIComponent(id)}`
@@ -328,24 +338,30 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
         if (Array.isArray(body?.streams)) streams = body.streams
       }
       if (stopped) break
-      // A series is also sampled on the premiere of its latest aired season (1 TMDB + 1 Torrentio call extra), so a 4K/DV later season is not missed. Any failure here retries the whole title.
+      // A series is also sampled on the premiere of its latest aired season (1 TMDB + 1 Torrentio call extra,
+      // the Torrentio one counts in the budget), so a 4K/DV later season is not missed. This sample is best
+      // effort: if it fails, the S01E01 observation still counts (misses are frozen, see overwriteEntry).
       if (streams && kind === "series" && tmdbId) {
-        const tvRes = await get(fetchImpl, `${TMDB}/tv/${tmdbId}?api_key=${encodeURIComponent(key)}`)
-        if (!tvRes.ok) streams = null
-        else {
-          const season = lastAiredSeason(await tvRes.json(), nowIso.slice(0, 10))
-          if (season) {
-            await sleep(SPACING_MS)
-            const res2 = await torrentio(`series/${encodeURIComponent(`${id}:${season}:1`)}`, id)
-            if (shouldStopOnHttpStatus(res2.status, res2.headers)) stopped = res2.status
-            else if (res2.ok) {
-              const body2 = await res2.json()
-              if (Array.isArray(body2?.streams)) streams = [...streams, ...body2.streams]
-              else streams = null
-            } else streams = null
-            if (stopped) break
+        try {
+          const tvRes = await get(fetchImpl, `${TMDB}/tv/${tmdbId}?api_key=${encodeURIComponent(key)}`)
+          if (!tvRes.ok) secondFailed = true
+          else {
+            const season = lastAiredSeason(await tvRes.json(), nowIso.slice(0, 10))
+            if (season) {
+              await sleep(SPACING_MS)
+              requests += 1
+              const res2 = await torrentio(`series/${encodeURIComponent(`${id}:${season}:1`)}`, id)
+              if (shouldStopOnHttpStatus(res2.status, res2.headers)) stopped = res2.status
+              else if (res2.ok) {
+                const body2 = await res2.json()
+                if (Array.isArray(body2?.streams)) streams = [...streams, ...body2.streams]
+                else secondFailed = true
+              } else secondFailed = true
+              if (stopped) break
+            }
           }
-        }
+        } catch { secondFailed = true }
+        if (secondFailed) metrics.secondSampleFailed += 1
       }
     } catch { streams = null }
     tried.add(id) // a title blocked by Torrentio left the loop above, so its page is read again
@@ -371,7 +387,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     const prov = (extra) => ({ observedAt: nowIso, via, ...extra })
 
     if (specs[id]) {
-      const merged = overwriteEntry(specs[id], obs, provenance[id]?.misses)
+      const merged = overwriteEntry(specs[id], obs, provenance[id]?.misses, secondFailed)
       let entry = merged.entry
       let changed = merged.changed
       let reason
@@ -387,15 +403,15 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
         }
       }
       const withMisses = (p) => {
-        const { misses: _m, qmiss: _q, ...rest } = p ?? {}
-        return { ...rest, ...(Object.keys(merged.misses).length && { misses: merged.misses }), ...(qmiss && { qmiss }) }
+        const { misses: _m, qmiss: _q, s2fail: _s, ...rest } = p ?? {}
+        return { ...rest, ...(Object.keys(merged.misses).length && { misses: merged.misses }), ...(qmiss && { qmiss }), ...(secondFailed && { s2fail: nowIso.slice(0, 10) }) }
       }
       if (changed) {
         specs[id] = entry
         provenance[id] = withMisses({ ...provenance[id], ...prov({ previous: merged.previous, ...(reason && { reason }) }) })
         issueDone(id, "updated")
       } else {
-        if (JSON.stringify([merged.misses, qmiss ?? null]) !== JSON.stringify([provenance[id]?.misses ?? {}, provenance[id]?.qmiss ?? null])) provenance[id] = withMisses(provenance[id])
+        if (JSON.stringify([merged.misses, qmiss ?? null, secondFailed ? nowIso.slice(0, 10) : null]) !== JSON.stringify([provenance[id]?.misses ?? {}, provenance[id]?.qmiss ?? null, provenance[id]?.s2fail ?? null])) provenance[id] = withMisses(provenance[id])
         issueDone(id, "present")
       }
     } else if (admitNew(candidate)) {
@@ -410,7 +426,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     if (specs[id]) { // evidence record (shadow data): rewritten only when the counts or the status change
       const rec = evidenceRecord(ev, st, nowIso)
       const prev = provenance[id]?.ev
-      const same = prev && JSON.stringify([prev.q, prev.f, prev.status]) === JSON.stringify([rec.q, rec.f, rec.status])
+      const same = prev && JSON.stringify([prev.q, prev.f, prev.status, prev.p]) === JSON.stringify([rec.q, rec.f, rec.status, rec.p])
       provenance[id] = { ...provenance[id], ...(same ? {} : { ev: rec }), ...(jwRec && { jw: jwRec }) }
     }
     // Movie gate passed and the strict rule applied: never queue this id as strict again.
@@ -433,8 +449,13 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     log(`dry-run: ${requests} requests, nothing written${stopped ? `, stopped on ${stopped}` : ""}`)
     return { changed: false, requests, stopped }
   }
-  const curatedImax = readJson(file("imax-curated.json"), null)
-  if (curatedImax && applyCuratedImax(specs, curatedImax)) dirty = true // imax only from the curated file
+  // imax only comes from the curated file. Missing: warn and leave flags as they are. Unreadable: stop before writing anything.
+  if (!fs.existsSync(file("imax-curated.json"))) log("::warning::imax-curated.json missing: imax flags left unchanged")
+  else {
+    const curatedImax = readJson(file("imax-curated.json"), null)
+    if (!curatedImax || typeof curatedImax !== "object" || Array.isArray(curatedImax)) throw new Error("imax-curated.json unreadable")
+    if (applyCuratedImax(specs, curatedImax)) dirty = true
+  }
   if (dirty) {
     writeMap(file("av-specs.json"), specs)
     writeJson(file("manifest.json"), buildManifest(fs.readFileSync(file("av-specs.json"), "utf8")))

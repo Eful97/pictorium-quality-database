@@ -59,6 +59,16 @@ By default this is **shadow mode**: it only records, the snapshot is unchanged. 
 
 `imax-curated.json` is the only source of `imax`: `{ "tt…": { scope, source, sourceUrl, verifiedAt, notes } }`, `scope` one of `imax`, `imax-enhanced`, `disc`, `streaming`. Adding a record adds the flag at the next update, removing it removes the flag. Records without `source` or `verifiedAt` (the 57 migrated from the seed) are reported as `needs-source`, records verified more than 2 years ago as `stale`.
 
+## Known limits
+
+- A "distinct release" is a normalized release name (site tags and punctuation removed, cut at 80 characters), not a verified identity: the same release under variant names can count twice, and for a series the S01E01 and the latest-season samples of the same group count as two. Treat shadow counts as optimistic; this is v1.
+- A cinema token that is also an ordinary word (`cam`, `ts`) counts only in source position; `...WEB-DL.TS` is read as a `.ts` extension.
+- `ev` in `provenance.json` keeps counts and provisional claims, not first observation, sampled season or per-claim source; `at` moves only when counts or status change.
+- Quality is lowered in enforce mode after 3 consecutive lower observations; a format is removed after 2 consecutive misses (`MISS_LIMIT`), a deliberate difference to review once shadow data exists.
+- Stored badges from CAM/TS labels seen before the parser fix stay until enforce or a separate cleanup.
+- The missing-check queues at most 25 titles per run, alternating movies and series.
+- A second-sample failure on a series is counted (`secondSampleFailed` in the run metrics, `s2fail` in provenance) and freezes format removal for that check.
+
 ## Integrity
 
 `manifest.json` holds the SHA-256, size and counts of `av-specs.json`, rewritten with every snapshot. `node snapshot-tools.mjs check` validates the snapshot contract (IMDb ids, quality and format enums, size) and the manifest; `node snapshot-tools.mjs report` prints counts, evidence status, queue sizes and IMAX gaps; `node snapshot-tools.mjs diff old.json new.json` prints a before/after report (fails if titles drop more than 5%). CI runs the check through `npm test`.
@@ -75,7 +85,7 @@ The daily missing-title check also puts up to 25 untracked popular titles on the
 <details>
 <summary>Details</summary>
 
-Three GitHub Actions do the work, using TMDB, Torrentio and, for the charts, JustWatch and [fp-crawler](https://github.com/0xConstant1/fp-crawler).
+Six GitHub Actions: CI, the daily missing-title check, and four update workflows (movies, series, waiting movies, waiting series). They use TMDB, Torrentio and, for the charts, JustWatch and [fp-crawler](https://github.com/0xConstant1/fp-crawler).
 
 **Update movies** (several times a day) checks a batch of movies on Torrentio and commits the changes.
 

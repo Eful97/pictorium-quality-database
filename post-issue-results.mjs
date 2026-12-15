@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 // Answers and closes the title-request issues processed by update.mjs.
 // Runs AFTER the data commit is pushed, so a comment never claims a change
 // that did not land. Comments come from fixed templates; only the validated

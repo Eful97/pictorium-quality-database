@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
@@ -253,6 +254,26 @@ test("series: latest aired season premiere is also sampled; best release wins ac
   assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "4K", formats: ["dv"] })
 })
 
+test("series: a failing second sample does not discard S01E01 (title checked, counter set, budget counted)", async () => {
+  for (const mode of ["tv404", "stream500"]) {
+    const dir = setup({})
+    const log = []
+    const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
+    const tv = { seasons: [{ season_number: 1, air_date: "2020-01-01" }, { season_number: 3, air_date: "2025-01-01" }] }
+    const inner = fakeFetch({ issues, tv, kind: { tt5000004: "series" }, log, streams: { tt5000004: [{ title: "Show S01E01 1080p" }] } })
+    const f = async (url, init) => {
+      if (mode === "tv404" && /\/tv\/\d+\?api_key/.test(url)) return new Response("x", { status: 404 })
+      if (mode === "stream500" && url.includes("tt5000004%3A3%3A1")) return new Response("x", { status: 500 })
+      return inner(url, init)
+    }
+    const r = await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
+    assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "FHD", formats: [] }, mode)
+    assert.ok(read(dir, "state.json").checked.tt5000004, mode)
+    assert.equal(r.metrics.secondSampleFailed, 1, mode)
+    assert.equal(read(dir, "provenance.json").tt5000004.s2fail ?? "2026-12-01", "2026-12-01")
+  }
+})
+
 test("MEDIA=tv discovers only series, MEDIA=movie only movies", async () => {
   for (const [media, absent] of [["tv", "/discover/movie"], ["movie", "/discover/tv"]]) {
     const dir = setup({})
@@ -337,14 +358,14 @@ test("evidence is recorded in shadow mode, snapshot unchanged by the rule; mappi
   const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000010" }]
   const env = { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }
   const log1 = []
-  await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, streams: { tt5000010: [{ title: "Film 1080p DV" }] }, log: log1 }) })
+  await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, year: { tt5000010: 2020 }, streams: { tt5000010: [{ title: "Film 1080p DV" }] }, log: log1 }) })
   assert.deepEqual(read(dir, "av-specs.json").tt5000010, { quality: "FHD", formats: ["dv"] })
   const ev = read(dir, "provenance.json").tt5000010.ev
   assert.deepEqual([ev.q, ev.f, ev.status], [{ FHD: 1 }, { dv: 1 }, "provisional"])
-  assert.equal(read(dir, "state.json").map.tt5000010, "m0")
+  assert.equal(read(dir, "state.json").map.tt5000010, "m2020@2612")
   assert.ok(log1.some((u) => u.includes("/find/")))
   const log2 = []
-  await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, streams: { tt5000010: [{ title: "Film 1080p DV" }] }, log: log2 }) })
+  await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, year: { tt5000010: 2020 }, streams: { tt5000010: [{ title: "Film 1080p DV" }] }, log: log2 }) })
   assert.ok(!log2.some((u) => u.includes("/find/")), "mapping reused")
   assert.ok(log2.some((u) => u.includes("/stream/")))
 })
@@ -356,4 +377,35 @@ test("ENFORCE_EVIDENCE=1: a single 4K release does not create a 4K badge", async
   await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, streams: { tt5000011: [{ title: "Film 2160p DV" }] } }) })
   assert.equal(read(dir, "av-specs.json").tt5000011, undefined)
   assert.ok(read(dir, "state.json").waiting.tt5000011)
+})
+
+test("mapping cache: unknown year is never trusted, stale and changed mappings are refreshed", async () => {
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000012" }]
+  const env = { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }
+  const streams = { tt5000012: [{ title: "Film 1080p" }] }
+  const finds = async (state, opts) => {
+    const dir = setup({}, { map: state })
+    const log = []
+    await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, streams, log, ...opts }) })
+    return { n: log.filter((u) => u.includes("/find/")).length, map: read(dir, "state.json").map.tt5000012 }
+  }
+  assert.deepEqual(await finds({ tt5000012: "m@2612" }, { year: { tt5000012: 2019 } }), { n: 1, map: "m2019@2612" }) // year was unknown, now known
+  assert.deepEqual(await finds({ tt5000012: "m0" }, { year: { tt5000012: 2019 } }), { n: 1, map: "m2019@2612" }) // legacy m0
+  assert.deepEqual(await finds({ tt5000012: "m2019@2605" }, { year: { tt5000012: 2019 } }), { n: 1, map: "m2019@2612" }) // stale (> 6 months)
+  assert.deepEqual(await finds({ tt5000012: "m2019@2610" }, { year: { tt5000012: 2019 } }), { n: 0, map: "m2019@2610" }) // fresh: no /find
+  const changed = await finds({ tt5000012: "m2019@2605" }, { kind: { tt5000012: "series" }, year: { tt5000012: 2019 } }) // TMDB now says series
+  assert.match(changed.map, /^s2025:777@2612$/)
+})
+
+test("imax-curated.json: unreadable file stops the run before writing; missing file only warns", async () => {
+  const dir = setup({ tt5000020: { quality: "4K", formats: ["imax"] } })
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000021" }]
+  const env = { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }
+  const f = () => fakeFetch({ issues, streams: { tt5000021: [{ title: "Film 1080p" }] } })
+  const logs = []
+  await run({ ...base, dir, env, fetchImpl: f(), log: (m) => logs.push(m) })
+  assert.ok(logs.some((m) => m.includes("imax-curated.json missing")))
+  assert.deepEqual(read(dir, "av-specs.json").tt5000020.formats, ["imax"]) // untouched
+  fs.writeFileSync(path.join(dir, "imax-curated.json"), "{ not json")
+  await assert.rejects(run({ ...base, dir, env, fetchImpl: f() }), /imax-curated.json unreadable/)
 })

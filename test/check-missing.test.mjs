@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from "node:test"
 import assert from "node:assert/strict"
 import { findMissing, findOverdue, renderReport, trackedIds } from "../check-missing.mjs"
@@ -35,7 +36,7 @@ test("renderReport: all clear vs findings", () => {
   assert.match(r, /Non risolti su TMDB: 1/)
 })
 
-import { enqueueMissing } from "../check-missing.mjs"
+import { enqueueMissing, interleave } from "../check-missing.mjs"
 
 test("enqueueMissing: waiting list, cap, no duplicates, respects expired/skip", () => {
   const state = { waiting: { tt0000001: { firstSeen: "x" } }, expired: { tt0000002: "d" }, skip: { tt0000003: "movie" } }
@@ -44,4 +45,9 @@ test("enqueueMissing: waiting list, cap, no duplicates, respects expired/skip", 
   assert.deepEqual(state.waiting.tt0000004, { firstSeen: "2026-12-15T00:00:00Z", via: "missing" })
   assert.equal(state.waiting.tt0000006, undefined)
   assert.deepEqual(state.waiting.tt0000001, { firstSeen: "x" })
+})
+
+test("interleave: movies and series alternate, so the cap serves both", () => {
+  assert.deepEqual(interleave(["m1", "m2", "m3"], ["s1"]), ["m1", "s1", "m2", "m3"])
+  assert.deepEqual(enqueueMissing({}, interleave(["m1", "m2", "m3"], ["s1", "s2"]), "t", 4), ["m1", "s1", "m2", "s2"])
 })

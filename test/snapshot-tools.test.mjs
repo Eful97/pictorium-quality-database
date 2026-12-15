@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
@@ -46,4 +47,26 @@ test("buildReport works with empty queues and counts evidence/imax gaps", () => 
   assert.equal(r.waiting, 1)
   assert.equal(r.downgradeCounting, 1)
   assert.deepEqual(r.imaxCuratedIssues, { "needs-source": 1 })
+})
+
+test("buildReport: shadow sections (per quality, decade, provisional claims, enforce preview)", () => {
+  const specs = { tt0000001: { quality: "4K", formats: ["dv"] }, tt0000002: { quality: "FHD", formats: [] }, tt0000003: { quality: "4K", formats: [] } }
+  const prov = {
+    tt0000001: { ev: { status: "provisional", p: ["q4k", "dv"] } },
+    tt0000002: { ev: { status: "confirmed", p: [] } },
+    tt0000003: { ev: { status: "confirmed", p: [] }, qmiss: { to: "FHD", n: 2 } },
+  }
+  const r = buildReport(specs, prov, { map: { tt0000001: "m1985" } }, {})
+  assert.deepEqual(r.evidenceByQuality["4K"], { confirmed: 1, provisional: 1, unrecorded: 0 })
+  assert.deepEqual(r.evidenceByQuality.FHD, { confirmed: 1, provisional: 0, unrecorded: 0 })
+  assert.deepEqual(r.provisionalByDecade, { "1980s": 1 })
+  assert.deepEqual(r.provisionalClaims, { q4k: 1, dv: 1 })
+  assert.deepEqual(r.enforcePreview.notAdmittedToday, { quality4k: { count: 1, examples: ["tt0000001"] }, formats: { dv: 1 } })
+  assert.deepEqual(r.enforcePreview.qualityBeingLowered, { count: 1, examples: ["tt0000003"] })
+})
+
+test("validate: minimum titles and 10-digit IMDb ids", () => {
+  assert.equal(validateSnapshot({}, 0, 1000).length, 1)
+  assert.deepEqual(validateSnapshot({ tt1234567890: { quality: "4K", formats: [] } }), [])
+  assert.deepEqual(validateSnapshot(A, 0, 2), [])
 })

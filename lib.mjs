@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Pure logic for the A/V specs updater (no I/O, no network).
 //
 // Declared-label parser and additive merge ported from Pictorium
@@ -32,14 +33,31 @@ const isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v)
 
 const tokenize = (s) => s.split(/\s+/).filter(Boolean)
 
-const CINEMA = /\b(cam|camrip|hdcam|ts|hdts|telesync|tc|hdtc|telecine|scr|dvdscr|screener|workprint)\b/
+// Unambiguous cinema tokens win over any source tag; ambiguous ones (cam, ts, tc, scr) only count in
+// source position: after the resolution, or anywhere but first when no real source tag is present.
+const CINEMA_STRONG = /\b(camrip|hdcam|hdts|telesync|hdtc|telecine|dvdscr|screener|workprint)\b/
+const CINEMA_WEAK = /\b(cam|ts|tc|scr)\b/g
+const RESOLUTION = /\b(2160p?|1080[pi]?|720[pi]?|576[pi]?|480[pi]?|4k|uhd)\b/
 const REAL_SOURCE = /\b(web|webdl|webrip|bluray|bdrip|brrip|remux|hdtv|dvd|dvdrip)\b/
 
-/** True when a label describes a cinema recording/screener. A real source tag (WEB, BluRay, ...) in the same label means the token is a title word or a ".ts" extension. */
+/**
+ * True when a label describes a cinema recording/screener. Exempt: a title word ("Cam 2018 1080p BluRay")
+ * and a trailing ".ts" container extension next to a real source tag ("...WEB-DL.x265.ts"; "...WEB-DL.TS" is
+ * read the same way, a known ambiguity).
+ */
 export function isCinemaRelease(text) {
   if (!text) return false
-  const t = String(text).toLowerCase().replace(/[._\-+]+/g, " ").replace(/\bweb dl\b/g, "webdl")
-  return CINEMA.test(t) && !REAL_SOURCE.test(t)
+  const raw = String(text)
+  const t = raw.toLowerCase().replace(/[._\-+]+/g, " ").replace(/\bweb dl\b/g, "webdl")
+  if (CINEMA_STRONG.test(t)) return true
+  const hasSource = REAL_SOURCE.test(t)
+  const res = RESOLUTION.exec(t)
+  const isExt = hasSource && /\.ts\s*$/i.test(raw)
+  for (const m of t.matchAll(CINEMA_WEAK)) {
+    if (isExt && m.index + m[0].length === t.trimEnd().length) continue
+    if ((res && m.index > res.index) || (!hasSource && m.index > 0)) return true
+  }
+  return false
 }
 
 function qualityFromText(text) {
@@ -83,8 +101,9 @@ export function parseTorrentioRecord(rec) {
   if (!isRecord(rec)) return { quality: null, formats: [], numeric: false }
   const filename = field(rec, "filename")
   const others = [field(rec, "title"), field(rec, "name"), field(rec, "bingeGroup")]
-  // Cinema recordings contribute nothing: a CAM-only film keeps waiting for a real release.
-  if ([filename, ...others].some(isCinemaRelease)) return { quality: null, formats: [], numeric: false }
+  // Cinema recordings contribute nothing: a CAM-only film keeps waiting for a real release. Only the fields that
+  // name the release decide (filename, first line of title); `name` and `bingeGroup` are addon tags.
+  if ([filename, field(rec, "title").split("\n")[0]].some(isCinemaRelease)) return { quality: null, formats: [], numeric: false }
   const fileQ = qualityFromText(filename)
   let quality = null
   let numeric = false
@@ -220,7 +239,7 @@ export function observeTitle(streams, minReleases = 1) {
  * No observation (no quality seen) changes nothing. Entries whose formats
  * already match keep their stored order.
  */
-export function overwriteEntry(existing, obs, misses = {}) {
+export function overwriteEntry(existing, obs, misses = {}, freezeMisses = false) {
   const base = isRecord(existing) ? existing : {}
   const current = Array.isArray(base.formats) ? base.formats.filter((f) => typeof f === "string") : []
   if (!obs) return { entry: base, changed: false, misses }
@@ -230,6 +249,7 @@ export function overwriteEntry(existing, obs, misses = {}) {
   const nextMisses = {}
   const kept = current.filter((f) => {
     if (wanted.has(f)) return true
+    if (freezeMisses) { if (misses[f]) nextMisses[f] = misses[f]; return true } // incomplete observation: no verdict on absent formats
     const n = (misses[f] ?? 0) + 1
     if (n >= MISS_LIMIT) return false
     nextMisses[f] = n
@@ -269,8 +289,9 @@ export function applyCuratedImax(specs, curated) {
   let changed = false
   for (const [id, e] of Object.entries(specs)) {
     const cur = Array.isArray(e.formats) ? e.formats : []
-    if (cur.includes("imax") === want.has(id)) continue
-    specs[id] = { ...e, formats: want.has(id) ? [...cur, "imax"] : cur.filter((f) => f !== "imax") }
+    const should = want.has(id) && (e.quality === "4K" || e.quality === "FHD") // formats are stored for 1080p and better only
+    if (cur.includes("imax") === should) continue
+    specs[id] = { ...e, formats: should ? [...cur, "imax"] : cur.filter((f) => f !== "imax") }
     changed = true
   }
   return changed
@@ -381,7 +402,7 @@ export function statsBlock(specs, state) {
   const isSeries = (id) => !!state?.series?.[id]
   const section = (title, series) => {
     const ids = Object.keys(specs).filter((id) => isSeries(id) === series)
-    const n = { "4K": 0, FHD: 0, HD: 0 }
+    const n = { "4K": 0, FHD: 0, HD: 0, SD: 0 }
     for (const id of ids) if (specs[id].quality in n) n[specs[id].quality] += 1
     const waiting = Object.keys(state?.waiting ?? {}).filter((id) => isSeries(id) === series).length
     return `### ${title}
@@ -389,6 +410,7 @@ export function statsBlock(specs, state) {
 - 4K: ${n["4K"]}
 - Full HD: ${n.FHD}
 - HD: ${n.HD}
+- SD: ${n.SD}
 - Waiting: ${waiting}`
   }
   return `${STATS_START}

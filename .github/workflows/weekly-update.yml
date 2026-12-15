@@ -52,6 +52,9 @@ jobs:
           MEDIA: movie
           CHARTS_ONLY: "1"
         run: node update.mjs
+      - name: Validate snapshot before commit
+        if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
+        run: node snapshot-tools.mjs gate
       - name: Commit
         if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
         run: |

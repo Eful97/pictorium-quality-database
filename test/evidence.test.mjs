@@ -1,7 +1,8 @@
+// SPDX-License-Identifier: MIT
 import test from "node:test"
 import assert from "node:assert/strict"
-import { applyCuratedImax, curatedImaxReport } from "../lib.mjs"
-import { claimStatus, collectEvidence, gateObservation, nextQuality } from "../evidence.mjs"
+import { applyCuratedImax, curatedImaxReport, overwriteEntry } from "../lib.mjs"
+import { claimStatus, collectEvidence, evidenceRecord, gateObservation, nextQuality } from "../evidence.mjs"
 import { offersEvidence } from "../charts.mjs"
 
 const NOW = Date.parse("2026-12-01T00:00:00Z")
@@ -51,4 +52,26 @@ test("curated IMAX: added to curated, removed from the rest, others untouched, g
   assert.equal(applyCuratedImax(specs, curated), false)
   const noSource = { tt0000001: { scope: "imax" }, tt0000003: { scope: "disc", source: "s", verifiedAt: "2020-01-01" } }
   assert.deepEqual(curatedImaxReport(noSource, NOW), { tt0000001: "needs-source", tt0000003: "stale" })
+})
+
+test("evidenceRecord: FHD with concordant releases is confirmed; single 4K release is provisional (q4k)", () => {
+  const fhd = collectEvidence([s("A.1080p.WEB-DL.DV"), s("B.1080p.BluRay.DV")])
+  assert.deepEqual(evidenceRecord(fhd, claimStatus(fhd, null, NOW), "t"), { at: "t", q: { FHD: 2 }, f: { dv: 2 }, status: "confirmed", p: [] })
+  const k = collectEvidence([s("A.2160p.WEB-DL.DV")])
+  const r = evidenceRecord(k, claimStatus(k, null, NOW), "t")
+  assert.deepEqual([r.status, r.p], ["provisional", ["q4k", "dv"]])
+})
+
+test("overwriteEntry with frozen misses: incomplete observation removes nothing and keeps the counters", () => {
+  const e = { quality: "4K", formats: ["dv", "hdr"] }
+  const r = overwriteEntry(e, { quality: "4K", formats: [] }, { dv: 1 }, true)
+  assert.deepEqual(r.entry.formats, ["dv", "hdr"])
+  assert.deepEqual(r.misses, { dv: 1 })
+  assert.equal(overwriteEntry(e, { quality: "4K", formats: [] }, { dv: 1 }).entry.formats.includes("dv"), false) // not frozen: 2nd miss removes it
+})
+
+test("curated IMAX is not added to HD/SD entries", () => {
+  const specs = { tt0000001: { quality: "HD", formats: [] }, tt0000002: { quality: "FHD", formats: [] } }
+  applyCuratedImax(specs, { tt0000001: { scope: "imax" }, tt0000002: { scope: "imax" } })
+  assert.deepEqual(specs, { tt0000001: { quality: "HD", formats: [] }, tt0000002: { quality: "FHD", formats: ["imax"] } })
 })

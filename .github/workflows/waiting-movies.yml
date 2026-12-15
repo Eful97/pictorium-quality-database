@@ -59,6 +59,9 @@ jobs:
           WAITING_ONLY: "1"
           MAX_REQUESTS: ${{ inputs.max_titles || '400' }}
         run: node update.mjs
+      - name: Validate snapshot before commit
+        if: ${{ !inputs.dry_run }}
+        run: node snapshot-tools.mjs gate
       - name: Commit
         if: ${{ !inputs.dry_run }}
         run: |

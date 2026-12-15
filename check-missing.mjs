@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 // check-missing.mjs — read-only report (TMDB only, never Torrentio, writes no data):
 //   1. recent popular movies and series not tracked anywhere (specs, waiting, expired, skip)
 //   2. tracked titles whose last check is older than OVERDUE_WEEKS (or never checked)
@@ -40,6 +41,13 @@ export function enqueueMissing(state, ids, nowIso, cap = MISSING_QUEUE_CAP) {
     added.push(id)
   }
   return added
+}
+
+/** Pure: alternate two lists (a, b, a, b, ...), so a per-run cap cannot be used up by one kind. */
+export function interleave(a, b) {
+  const out = []
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) { if (i < a.length) out.push(a[i]); if (i < b.length) out.push(b[i]) }
+  return out
 }
 
 /** Pure: known ids never checked or checked more than OVERDUE_WEEKS ago, oldest first. */
@@ -131,7 +139,7 @@ async function main() {
   }
   fs.writeFileSync(path.join(here, "missing.json"), `${JSON.stringify(missing.map((m) => m.id))}\n`, "utf8") // local only (git-ignored): CI runs are separate
   // The durable hand-off: state.json (committed by the workflow) -> waiting workflows recheck them.
-  const added = enqueueMissing(state, missing.map((m) => m.id), new Date(now).toISOString())
+  const added = enqueueMissing(state, interleave(missing.filter((m) => m.type === "movie").map((m) => m.id), missing.filter((m) => m.type === "tv").map((m) => m.id)), new Date(now).toISOString())
   state.series ??= {}
   for (const m of missing) if (m.type === "tv" && added.includes(m.id)) state.series[m.id] = 1 // routes it to the series workflow
   if (added.length) fs.writeFileSync(path.join(here, "state.json"), `${JSON.stringify(state, null, 2)}\n`, "utf8")

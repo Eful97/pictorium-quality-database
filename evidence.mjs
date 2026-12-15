@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Evidence model: how many distinct releases (and which independent source) back each
 // quality/format claim. Pure, no I/O.
 //
@@ -41,7 +42,8 @@ export const jwFresh = (jw, now) => !!jw && Date.parse(jw.at) > now - JW_TTL_DAY
 /** "confirmed" | "provisional" per claim. */
 export function claimStatus(ev, jw, now) {
   const live = jwFresh(jw, now) ? jw : null
-  const quality = (ev.q["4K"] ?? 0) >= MIN_RELEASES_4K || live?.q4k ? "confirmed" : "provisional"
+  // Only a 4K claim is gated: below 4K the quality is not "provisional" in this sense.
+  const quality = !ev.q["4K"] || (ev.q["4K"] ?? 0) >= MIN_RELEASES_4K || live?.q4k ? "confirmed" : "provisional"
   const formats = {}
   for (const f of Object.keys(ev.f)) formats[f] = ev.f[f] >= MIN_RELEASES_FORMAT || live?.f?.includes(f) ? "confirmed" : "provisional"
   return { quality, formats }
@@ -75,5 +77,11 @@ export function nextQuality(stored, observed, qmiss) {
   return n >= QUALITY_MISS_LIMIT ? { quality: observed, qmiss: undefined } : { quality: stored, qmiss: { to: observed, n } }
 }
 
-/** Compact record kept in provenance.json (no release names). */
-export const evidenceRecord = (ev, st, at) => ({ at, q: ev.q, f: ev.f, status: st.quality === "confirmed" && Object.values(st.formats).every((x) => x === "confirmed") ? "confirmed" : "provisional" })
+/**
+ * Compact record kept in provenance.json (no release names): counts, status and `p`, the provisional claims
+ * ("q4k" and/or format ids). status is "confirmed" only when `p` is empty.
+ */
+export function evidenceRecord(ev, st, at) {
+  const p = [...(st.quality === "provisional" ? ["q4k"] : []), ...Object.keys(st.formats).filter((f) => st.formats[f] === "provisional")]
+  return { at, q: ev.q, f: ev.f, status: p.length ? "provisional" : "confirmed", p }
+}

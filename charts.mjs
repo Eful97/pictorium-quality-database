@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Daily streaming charts, the same two sources and countries Pictorium shows
 // (its src/lib/regions.ts, justwatch.ts and flixpatrol.ts). Keep them in step.
 const JW_API = "https://apis.justwatch.com/graphql"
