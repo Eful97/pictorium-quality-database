@@ -1,0 +1,22 @@
+Pictorium Quality Database
+https://github.com/Eful97/pictorium-quality-database
+
+Scope of the CC BY 4.0 license (LICENSE-DATA): it applies only to the original
+selection, arrangement, classification logic, schema, documentation and other
+rights held by the repository contributors. It does not grant rights in
+third-party data, identifiers, labels or other material obtained from external
+sources. Such material remains subject to the applicable source terms.
+Commercial users must independently verify that their use complies with those
+terms or obtain any required permission.
+
+Attribution (compilation): "Data from Pictorium Quality Database
+(https://github.com/Eful97/pictorium-quality-database), CC BY 4.0. Quality and
+format flags are inferred from declared release labels and other documented
+sources; they are not official specifications." Indicate if you made changes.
+
+No warranty of accuracy. No affiliation with or endorsement by any source.
+Copies obtained before this notice remain subject to the terms that applied to
+that distribution. This is not legal advice.
+
+Source code is under the MIT License (LICENSE-CODE).
+Sources and their terms: DATA_SOURCES.md.

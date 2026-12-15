@@ -1,1 +1,1 @@
-{ "name": "pictorium-quality-database", "private": true, "type": "module", "scripts": { "test": "node --test" } }
+{ "name": "pictorium-quality-database", "private": true, "license": "(MIT AND CC-BY-4.0)", "type": "module", "scripts": { "test": "node --test" } }
