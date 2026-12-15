@@ -34,3 +34,14 @@ test("renderReport: all clear vs findings", () => {
   assert.match(r, /mai controllato/)
   assert.match(r, /Non risolti su TMDB: 1/)
 })
+
+import { enqueueMissing } from "../check-missing.mjs"
+
+test("enqueueMissing: waiting list, cap, no duplicates, respects expired/skip", () => {
+  const state = { waiting: { tt0000001: { firstSeen: "x" } }, expired: { tt0000002: "d" }, skip: { tt0000003: "movie" } }
+  const added = enqueueMissing(state, ["tt0000001", "tt0000002", "tt0000003", "tt0000004", "tt0000005", "tt0000006"], "2026-12-15T00:00:00Z", 2)
+  assert.deepEqual(added, ["tt0000004", "tt0000005"])
+  assert.deepEqual(state.waiting.tt0000004, { firstSeen: "2026-12-15T00:00:00Z", via: "missing" })
+  assert.equal(state.waiting.tt0000006, undefined)
+  assert.deepEqual(state.waiting.tt0000001, { firstSeen: "x" })
+})

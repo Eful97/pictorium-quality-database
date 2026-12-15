@@ -1,14 +1,19 @@
 name: Missing-title check
 
-# Read-only: TMDB only (never Torrentio), writes no data files, only one issue.
+# TMDB only (never Torrentio). Missing titles go on the waiting list (state.json, committed here)
+# and one issue per kind; the waiting workflows do the Torrentio checks.
 on:
   schedule:
     - cron: "17 0 * * *" # every day 00:17 UTC, before the first update run (01:47)
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
+
+concurrency:
+  group: weekly-update
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -16,6 +21,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
@@ -23,6 +30,18 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: node check-missing.mjs missing-report.md missing-report-series.md
+      - name: Commit the waiting list
+        run: |
+          if git diff --quiet -- state.json; then
+            echo "nothing queued"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            git commit -m "chore: queue missing titles"
+            git pull --rebase origin main
+            git push
+          fi
       # One issue per kind: movies keep the original `missing-check` label (and issue).
       - name: Update the missing-titles issues
         env:

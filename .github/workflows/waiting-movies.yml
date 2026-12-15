@@ -62,12 +62,12 @@ jobs:
       - name: Commit
         if: ${{ !inputs.dry_run }}
         run: |
-          if git diff --quiet -- av-specs.json provenance.json state.json README.md; then
+          if git diff --quiet -- av-specs.json manifest.json provenance.json state.json README.md; then
             echo "no data change"
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add av-specs.json provenance.json state.json README.md
+            git add av-specs.json manifest.json provenance.json state.json README.md
             git commit -m "chore: A/V specs update"
             # main may have moved during the run (a merge); rebase the bot commit on top
             git pull --rebase origin main

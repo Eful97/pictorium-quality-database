@@ -24,6 +24,24 @@ export function findMissing(candidateIds, tracked, ignore = {}) {
   return [...new Set(candidateIds)].filter((id) => IMDB_ID_RE.test(id) && !tracked.has(id) && !(id in ignore))
 }
 
+export const MISSING_QUEUE_CAP = 25 // new waiting-list entries per run (the waiting workflows recheck them daily)
+
+/**
+ * Pure: put missing ids on the waiting list (they enter the normal check queue, never straight into the
+ * snapshot). Returns the ids added; already waiting/expired/skipped/tracked ones are left alone.
+ */
+export function enqueueMissing(state, ids, nowIso, cap = MISSING_QUEUE_CAP) {
+  state.waiting ??= {}
+  const added = []
+  for (const id of ids) {
+    if (added.length >= cap) break
+    if (id in state.waiting || id in (state.expired ?? {}) || id in (state.skip ?? {})) continue
+    state.waiting[id] = { firstSeen: nowIso, via: "missing" }
+    added.push(id)
+  }
+  return added
+}
+
 /** Pure: known ids never checked or checked more than OVERDUE_WEEKS ago, oldest first. */
 export function findOverdue(specs, checked = {}, ignore = {}, now = Date.now()) {
   const out = []
@@ -111,7 +129,13 @@ async function main() {
     fs.writeFileSync(outFiles[kind], report, "utf8")
     reports.push(report)
   }
-  fs.writeFileSync(path.join(here, "missing.json"), `${JSON.stringify(missing.map((m) => m.id))}\n`, "utf8") // read by update.mjs, git-ignored
+  fs.writeFileSync(path.join(here, "missing.json"), `${JSON.stringify(missing.map((m) => m.id))}\n`, "utf8") // local only (git-ignored): CI runs are separate
+  // The durable hand-off: state.json (committed by the workflow) -> waiting workflows recheck them.
+  const added = enqueueMissing(state, missing.map((m) => m.id), new Date(now).toISOString())
+  state.series ??= {}
+  for (const m of missing) if (m.type === "tv" && added.includes(m.id)) state.series[m.id] = 1 // routes it to the series workflow
+  if (added.length) fs.writeFileSync(path.join(here, "state.json"), `${JSON.stringify(state, null, 2)}\n`, "utf8")
+  console.log(`queued ${added.length} of ${missing.length} missing titles on the waiting list`)
   console.log(reports.join("\n"))
 }
 

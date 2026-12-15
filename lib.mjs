@@ -32,13 +32,22 @@ const isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v)
 
 const tokenize = (s) => s.split(/\s+/).filter(Boolean)
 
+const CINEMA = /\b(cam|camrip|hdcam|ts|hdts|telesync|tc|hdtc|telecine|scr|dvdscr|screener|workprint)\b/
+const REAL_SOURCE = /\b(web|webdl|webrip|bluray|bdrip|brrip|remux|hdtv|dvd|dvdrip)\b/
+
+/** True when a label describes a cinema recording/screener. A real source tag (WEB, BluRay, ...) in the same label means the token is a title word or a ".ts" extension. */
+export function isCinemaRelease(text) {
+  if (!text) return false
+  const t = String(text).toLowerCase().replace(/[._\-+]+/g, " ").replace(/\bweb dl\b/g, "webdl")
+  return CINEMA.test(t) && !REAL_SOURCE.test(t)
+}
+
 function qualityFromText(text) {
   if (!text) return { quality: null, numeric: false }
   const t = text.toLowerCase().replace(/[._\-+]+/g, " ")
+  if (isCinemaRelease(text)) return { quality: null, numeric: false }
   if (t.includes("2160")) return { quality: "4K", numeric: true }
   if (/\b(1080[pi]?|fhd|fullhd)\b/.test(t)) return { quality: "FHD", numeric: true }
-  // Cinema recordings are not a quality: ignored, so a CAM-only film keeps waiting for a real release.
-  if (/\b(cam|camrip|ts|hdts|hdcam|telesync|tc|telecine)\b/.test(t)) return { quality: null, numeric: false }
   if (/\b(720[pi]?|hd|hdtv)\b/.test(t)) return { quality: "HD", numeric: true }
   if (/\b(480[pi]?|576[pi]?|sd|dvdrip|tvrip)\b/.test(t)) return { quality: "SD", numeric: true }
   if (tokenize(t).some((k) => k === "4k" || k === "uhd" || k.startsWith("4k") || k.startsWith("uhd"))) {
@@ -74,6 +83,8 @@ export function parseTorrentioRecord(rec) {
   if (!isRecord(rec)) return { quality: null, formats: [], numeric: false }
   const filename = field(rec, "filename")
   const others = [field(rec, "title"), field(rec, "name"), field(rec, "bingeGroup")]
+  // Cinema recordings contribute nothing: a CAM-only film keeps waiting for a real release.
+  if ([filename, ...others].some(isCinemaRelease)) return { quality: null, formats: [], numeric: false }
   const fileQ = qualityFromText(filename)
   let quality = null
   let numeric = false
@@ -122,6 +133,17 @@ export function selectCandidate(streams) {
  * TMDB sometimes files one IMDb id as both a movie and a series (e.g. a stray TV
  * record on a famous film): the record with more votes wins, a tie stays ambiguous.
  */
+/** Latest regular season (>= 2) already aired by `today` (YYYY-MM-DD), from a TMDB /tv/{id} body; null = only S01 to sample. Specials (season 0) and future seasons are ignored. */
+export function lastAiredSeason(tv, today) {
+  const seasons = Array.isArray(tv?.seasons) ? tv.seasons : []
+  let last = null
+  for (const s of seasons) {
+    const n = s?.season_number
+    if (Number.isInteger(n) && n >= 2 && typeof s.air_date === "string" && s.air_date <= today && (last === null || n > last)) last = n
+  }
+  return last
+}
+
 export function classifyFindResult(json) {
   const movies = Array.isArray(json?.movie_results) ? json.movie_results : null
   const series = Array.isArray(json?.tv_results) ? json.tv_results : null
@@ -219,6 +241,39 @@ export function overwriteEntry(existing, obs, misses = {}) {
   if (cur === undefined || cur === null || QUALITY_ORDER[obs.quality] > (QUALITY_ORDER[cur] ?? -1)) entry.quality = obs.quality
   const changed = entry.quality !== base.quality || formats.length !== current.length || formats.some((f, i) => f !== current[i])
   return { entry, changed, previous: { quality: base.quality ?? null, formats: current }, misses: nextMisses }
+}
+
+// ---- curated IMAX -----------------------------------------------------------
+
+export const IMAX_SCOPES = ["imax", "imax-enhanced", "disc", "streaming"]
+export const IMAX_STALE_DAYS = 730
+
+/** Curated records usable for the merge (valid IMDb id + known scope). */
+const usableImax = (curated) => Object.entries(isRecord(curated) ? curated : {}).filter(([id, r]) => IMDB_ID_RE.test(id) && isRecord(r) && IMAX_SCOPES.includes(r.scope))
+
+/** `needs-source` (no source/date), `stale` (verified long ago) or `invalid` (unusable record), per id. */
+export function curatedImaxReport(curated, now = Date.now()) {
+  const out = {}
+  const usable = new Set(usableImax(curated).map(([id]) => id))
+  for (const [id, r] of Object.entries(isRecord(curated) ? curated : {})) {
+    if (!usable.has(id)) out[id] = "invalid"
+    else if (!r.source || !r.verifiedAt) out[id] = "needs-source"
+    else if (now - Date.parse(r.verifiedAt) > IMAX_STALE_DAYS * 86400000) out[id] = "stale"
+  }
+  return out
+}
+
+/** imax comes only from the curated file: added to curated titles, removed from the rest. true = specs changed. */
+export function applyCuratedImax(specs, curated) {
+  const want = new Set(usableImax(curated).map(([id]) => id))
+  let changed = false
+  for (const [id, e] of Object.entries(specs)) {
+    const cur = Array.isArray(e.formats) ? e.formats : []
+    if (cur.includes("imax") === want.has(id)) continue
+    specs[id] = { ...e, formats: want.has(id) ? [...cur, "imax"] : cur.filter((f) => f !== "imax") }
+    changed = true
+  }
+  return changed
 }
 
 // ---- issues -----------------------------------------------------------------

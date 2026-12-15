@@ -17,12 +17,26 @@ const JW_TYPES = { movie: "MOVIE", tv: "SHOW" }
 const TOP = 20
 
 /** One GraphQL request per country: every chart is an aliased field. */
-function jwQuery(types) {
+function jwQuery(types, withOffers = true) {
   const fields = types.flatMap((type) => PACKAGES.map((packages, i) => {
     const filter = `objectType:${JW_TYPES[type]},category:DAILY_POPULARITY_SAME_CONTENT_TYPE${packages ? `,packages:${JSON.stringify(packages)}` : ""}`
-    return `${type}${i}:streamingCharts(country:$country,first:${TOP},filter:{${filter}}){edges{node{... on MovieOrShowOrSeason{content(country:$country,language:"en"){externalIds{imdbId}}}}}}`
+    return `${type}${i}:streamingCharts(country:$country,first:${TOP},filter:{${filter}}){edges{node{... on MovieOrShowOrSeason{content(country:$country,language:"en"){externalIds{imdbId}}${withOffers ? " offers(country:$country,platform:WEB){presentationType videoTechnology audioTechnology}" : ""}}}}}`
   }))
   return `query Charts($country:Country!){${fields.join(" ")}}`
+}
+
+const JW_TECH = { DOLBY_VISION: "dv", HDR10: "hdr", HDR10_PLUS: "hdr10plus", DOLBY_ATMOS: "atmos" }
+
+/** Independent evidence from JustWatch offers: 4K availability and the formats declared by 4K offers only. */
+export function offersEvidence(offers) {
+  let q4k = false
+  const f = new Set()
+  for (const o of Array.isArray(offers) ? offers : []) {
+    if (o?.presentationType !== "_4K") continue
+    q4k = true
+    for (const t of [...(o.videoTechnology ?? []), ...(o.audioTechnology ?? [])]) if (JW_TECH[t]) f.add(JW_TECH[t])
+  }
+  return { q4k, f: [...f] }
 }
 
 /**
@@ -30,7 +44,7 @@ function jwQuery(types) {
  * `{type, tmdb}` from FlixPatrol. Never throws: a failed source only logs.
  */
 export async function fetchCharts(fetchImpl, types, log) {
-  const query = jwQuery(types)
+  let withOffers = true
   const out = []
   let jw = 0
   let fp = 0
@@ -45,11 +59,18 @@ export async function fetchCharts(fetchImpl, types, log) {
   }
   for (const [code, slug] of [...REGIONS, [null, "global"]]) {
     if (code) {
-      const body = await json(JW_API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query, variables: { country: code } }) })
+      const ask = () => json(JW_API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: jwQuery(types, withOffers), variables: { country: code } }) })
+      let body = await ask()
+      // Offers are optional evidence: if JustWatch rejects them, fall back to the plain chart for good.
+      if (withOffers && (!body?.data || body.errors)) { withOffers = false; body = await ask() }
       for (const [alias, chart] of Object.entries(body?.data ?? {})) {
         for (const edge of chart?.edges ?? []) {
           const imdb = edge?.node?.content?.externalIds?.imdbId
-          if (imdb) { out.push({ type: alias.replace(/\d+$/, ""), imdb }); jw += 1 }
+          if (imdb) {
+            const entry = { type: alias.replace(/\d+$/, ""), imdb }
+            if (withOffers && Array.isArray(edge.node.offers)) entry.jw = { ...offersEvidence(edge.node.offers), c: code }
+            out.push(entry); jw += 1
+          }
         }
       }
     }

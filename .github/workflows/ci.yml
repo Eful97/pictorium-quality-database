@@ -18,3 +18,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: Snapshot contract and report
+        run: |
+          node snapshot-tools.mjs check
+          node snapshot-tools.mjs report >> "$GITHUB_STEP_SUMMARY"

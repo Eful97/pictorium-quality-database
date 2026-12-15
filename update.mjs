@@ -15,12 +15,14 @@
 // pauses and retries, at most 3 times per run; after that, or on 401/403, it
 // stops the run, keeps the progress made so far and leaves unprocessed
 // issues open. No raw responses, links or hashes are stored.
+import { buildManifest } from "./snapshot-tools.mjs"
+import { claimStatus, collectEvidence, evidenceRecord, gateObservation, nextQuality } from "./evidence.mjs"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, isDue, classifyFindResult, isExpired,
-  minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
+  applyCuratedImax, lastAiredSeason, minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "./lib.mjs"
 import { fetchCharts } from "./charts.mjs"
 
@@ -134,7 +136,21 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const specs = readJson(file("av-specs.json"), null)
   if (!specs || typeof specs !== "object") throw new Error("av-specs.json unreadable")
   let dirty = false
-  const state = { waiting: {}, checked: {}, skip: {}, expired: {}, series: {}, ...readJson(file("state.json"), {}) }
+  // Requests per host and status class, for the run summary (429/401/403 and errors are never hidden).
+  const metrics = { calls: {}, blocked: 0, errors: 0 }
+  const rawFetch = fetchImpl
+  fetchImpl = async (url, init) => {
+    const host = (() => { try { return new URL(url).hostname } catch { return "other" } })()
+    metrics.calls[host] = (metrics.calls[host] ?? 0) + 1
+    try {
+      const res = await rawFetch(url, init)
+      if ([401, 403, 429].includes(res.status)) metrics.blocked += 1
+      else if (!res.ok) metrics.errors += 1
+      return res
+    } catch (err) { metrics.errors += 1; throw err }
+  }
+  const enforce = env.ENFORCE_EVIDENCE === "1"
+  const state = { waiting: {}, checked: {}, skip: {}, expired: {}, series: {}, map: {}, ...readJson(file("state.json"), {}) }
   // Series used to be skipped; they are supported now, so lift the old skips.
   for (const id of Object.keys(state.skip)) if (state.skip[id] === "series") { delete state.skip[id]; dirty = true }
   const provenance = readJson(file("provenance.json"), {})
@@ -208,6 +224,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   }
   // 2b. Today's streaming charts: known titles too, unlike discovery.
   const chartIds = []
+  const jwSeen = new Map() // IMDb id -> { q4k, f:Set, c:Set } seen this run
   if (!dryRun && !waitingOnly) {
     const entries = await fetchCharts(fetchImpl, ["movie", "tv"].filter((t) => !media || t === media), log)
     const toImdb = new Map() // "type:tmdbId" -> IMDb id
@@ -220,6 +237,13 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
     for (const e of entries) {
       const id = e.imdb ?? toImdb.get(`${e.type}:${e.tmdb}`)
+      if (id && e.jw) { // JustWatch offers: independent evidence, kept per title across countries
+        const j = jwSeen.get(id) ?? { q4k: false, f: new Set(), c: new Set() }
+        j.q4k ||= e.jw.q4k
+        for (const f of e.jw.f) j.f.add(f)
+        if (e.jw.q4k) j.c.add(e.jw.c)
+        jwSeen.set(id, j)
+      }
       if (!id || !IMDB_ID_RE.test(id) || chartIds.includes(id) || state.skip[id] || !isDue(specs[id], state.checked[id], now)) continue
       if (state.expired[id]) { delete state.expired[id]; dirty = true } // charting again lifts the expiry
       chartIds.push(id)
@@ -260,12 +284,24 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     // Authoritative TMDB gate: movies and series (ambiguous/unknown ids are skipped).
     let kind = "unknown"
     let year = null
-    try {
+    let tmdbId = null
+    const cached = /^([ms])(\d+)(?::(\d+))?$/.exec(state.map[id] ?? "") // "m1999" | "s2020:12345": no /find again
+    if (cached) {
+      kind = cached[1] === "m" ? "movie" : "series"
+      year = Number(cached[2]) || null
+      tmdbId = cached[3] ? Number(cached[3]) : null
+    }
+    if (!cached || (kind === "series" && !tmdbId)) try {
       const res = await get(fetchImpl, `${TMDB}/find/${encodeURIComponent(id)}?external_source=imdb_id&api_key=${encodeURIComponent(key)}`)
       if (res.ok) {
         const found = await res.json()
         kind = classifyFindResult(found)
         year = releaseYear(found, kind)
+        tmdbId = found?.tv_results?.[0]?.id ?? null
+        if (kind === "movie" || kind === "series") {
+          const m = `${kind === "movie" ? "m" : "s"}${year ?? 0}${kind === "series" && tmdbId ? `:${tmdbId}` : ""}`
+          if (state.map[id] !== m) { state.map[id] = m; dirty = true }
+        }
       }
       else { tried.add(id); log(`tmdb find ${id}: ${res.status}`); continue }
     } catch { tried.add(id); continue }
@@ -283,7 +319,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
 
     let streams = null
     try {
-      // A series is rated on S01E01 (the series id itself has no streams): the episode asked most, so more often cached.
+      // A series is rated on S01E01 and the latest season premiere (the series id itself has no streams): the episode asked most, so more often cached.
       const streamPath = kind === "series" ? `series/${encodeURIComponent(`${id}:1:1`)}` : `movie/${encodeURIComponent(id)}`
       const res = await torrentio(streamPath, id)
       if (shouldStopOnHttpStatus(res.status, res.headers)) stopped = res.status
@@ -292,33 +328,74 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
         if (Array.isArray(body?.streams)) streams = body.streams
       }
       if (stopped) break
+      // A series is also sampled on the premiere of its latest aired season (1 TMDB + 1 Torrentio call extra), so a 4K/DV later season is not missed. Any failure here retries the whole title.
+      if (streams && kind === "series" && tmdbId) {
+        const tvRes = await get(fetchImpl, `${TMDB}/tv/${tmdbId}?api_key=${encodeURIComponent(key)}`)
+        if (!tvRes.ok) streams = null
+        else {
+          const season = lastAiredSeason(await tvRes.json(), nowIso.slice(0, 10))
+          if (season) {
+            await sleep(SPACING_MS)
+            const res2 = await torrentio(`series/${encodeURIComponent(`${id}:${season}:1`)}`, id)
+            if (shouldStopOnHttpStatus(res2.status, res2.headers)) stopped = res2.status
+            else if (res2.ok) {
+              const body2 = await res2.json()
+              if (Array.isArray(body2?.streams)) streams = [...streams, ...body2.streams]
+              else streams = null
+            } else streams = null
+            if (stopped) break
+          }
+        }
+      }
     } catch { streams = null }
     tried.add(id) // a title blocked by Torrentio left the loop above, so its page is read again
     if (!streams) continue // transient failure: leave issue open, retry next run
 
     // Classic films (< 1990): a format must be declared by >= 2 releases.
     const minReleases = minReleasesFor(year)
+    // Evidence: distinct releases per claim + JustWatch offers (fresh only). Always recorded; trims the merge only with ENFORCE_EVIDENCE=1.
+    const ev = collectEvidence(streams)
+    const seenJw = jwSeen.get(id)
+    const jwRec = seenJw ? { at: nowIso, q4k: seenJw.q4k, f: [...seenJw.f].sort(), c: [...seenJw.c].sort().slice(0, 3) } : provenance[id]?.jw
+    const st = claimStatus(ev, jwRec, now)
     let candidate = selectCandidate(streams)
     if (candidate && minReleases > 1) {
       const confirmed = observeTitle(streams, minReleases)?.formats ?? []
       candidate = { ...candidate, formats: candidate.formats.filter((f) => confirmed.includes(f)) }
     }
+    const rawObs = observeTitle(streams, minReleases)
+    const obs = enforce ? gateObservation(rawObs, ev, jwRec, specs[id], now) : rawObs
+    if (enforce && candidate) candidate = gateObservation(candidate, ev, jwRec, null, now)
     state.checked[id] = nowIso.slice(0, 10)
     dirty = true
     const prov = (extra) => ({ observedAt: nowIso, via, ...extra })
 
     if (specs[id]) {
-      const merged = overwriteEntry(specs[id], observeTitle(streams, minReleases), provenance[id]?.misses)
-      const withMisses = (p) => {
-        const { misses: _, ...rest } = p ?? {}
-        return Object.keys(merged.misses).length ? { ...rest, misses: merged.misses } : rest
+      const merged = overwriteEntry(specs[id], obs, provenance[id]?.misses)
+      let entry = merged.entry
+      let changed = merged.changed
+      let reason
+      let qmiss = provenance[id]?.qmiss
+      if (enforce && obs) { // quality goes down only after repeated lower observations (hysteresis)
+        const nq = nextQuality(specs[id].quality, obs.quality, qmiss)
+        qmiss = nq.qmiss
+        if (nq.quality !== specs[id].quality) {
+          const low = nq.quality === "HD" || nq.quality === "SD"
+          entry = { ...entry, quality: nq.quality, formats: low ? [] : entry.formats }
+          changed = true
+          reason = "downgrade"
+        }
       }
-      if (merged.changed) {
-        specs[id] = merged.entry
-        provenance[id] = withMisses({ ...provenance[id], ...prov({ previous: merged.previous }) })
+      const withMisses = (p) => {
+        const { misses: _m, qmiss: _q, ...rest } = p ?? {}
+        return { ...rest, ...(Object.keys(merged.misses).length && { misses: merged.misses }), ...(qmiss && { qmiss }) }
+      }
+      if (changed) {
+        specs[id] = entry
+        provenance[id] = withMisses({ ...provenance[id], ...prov({ previous: merged.previous, ...(reason && { reason }) }) })
         issueDone(id, "updated")
       } else {
-        if (JSON.stringify(merged.misses) !== JSON.stringify(provenance[id]?.misses ?? {})) provenance[id] = withMisses(provenance[id])
+        if (JSON.stringify([merged.misses, qmiss ?? null]) !== JSON.stringify([provenance[id]?.misses ?? {}, provenance[id]?.qmiss ?? null])) provenance[id] = withMisses(provenance[id])
         issueDone(id, "present")
       }
     } else if (admitNew(candidate)) {
@@ -329,6 +406,12 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     } else {
       state.waiting[id] ??= { firstSeen: nowIso }
       issueDone(id, "waiting")
+    }
+    if (specs[id]) { // evidence record (shadow data): rewritten only when the counts or the status change
+      const rec = evidenceRecord(ev, st, nowIso)
+      const prev = provenance[id]?.ev
+      const same = prev && JSON.stringify([prev.q, prev.f, prev.status]) === JSON.stringify([rec.q, rec.f, rec.status])
+      provenance[id] = { ...provenance[id], ...(same ? {} : { ev: rec }), ...(jwRec && { jw: jwRec }) }
     }
     // Movie gate passed and the strict rule applied: never queue this id as strict again.
     if (specs[id] && Number(id.slice(2)) < LEGACY_ID_LIMIT) provenance[id] = { ...provenance[id], strict: true } // read only for old ids (strictIds)
@@ -350,8 +433,11 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     log(`dry-run: ${requests} requests, nothing written${stopped ? `, stopped on ${stopped}` : ""}`)
     return { changed: false, requests, stopped }
   }
+  const curatedImax = readJson(file("imax-curated.json"), null)
+  if (curatedImax && applyCuratedImax(specs, curatedImax)) dirty = true // imax only from the curated file
   if (dirty) {
     writeMap(file("av-specs.json"), specs)
+    writeJson(file("manifest.json"), buildManifest(fs.readFileSync(file("av-specs.json"), "utf8")))
     writeMap(file("provenance.json"), provenance)
     writeJson(file("state.json"), state)
     try { // README counter; skipped when the file or its markers are missing
@@ -361,8 +447,10 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     } catch { /* no README here */ }
   }
   writeJson(file("issue-results.json"), results)
+  log(`metrics: ${JSON.stringify(metrics)}`)
+  if (env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `### Requests\n\n\`${JSON.stringify(metrics)}\`\n`) } catch { /* summary is optional */ } }
   if (stopped) log(`::warning::stopped on HTTP ${stopped}; progress kept, remaining work next run`)
-  return { changed: dirty, requests, stopped, results }
+  return { changed: dirty, requests, stopped, results, metrics }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

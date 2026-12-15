@@ -1,6 +1,6 @@
 # Pictorium Quality Database
 
-A free, open database of video and audio quality for movies: **4K / Full HD / HD**, plus **Dolby Vision, HDR, HDR10+, Dolby Atmos and IMAX** flags. It feeds the quality badges of [Pictorium](https://github.com/Eful97/Pictorium), and anyone can use it.
+A free, open database of video and audio quality for movies: **4K / Full HD / HD**, plus **Dolby Vision, HDR, HDR10+, Dolby Atmos and IMAX** flags. It feeds the quality badges of [Pictorium](https://github.com/Eful97/Pictorium), and anyone can use it (see [license](#license-and-attribution)).
 
 ## Titles now
 
@@ -41,13 +41,32 @@ It says "this title exists in that quality somewhere", not what one particular s
 
 ## License and attribution
 
-Free to use for any purpose, including commercial, under [CC BY 4.0](LICENSE). **You must credit the source** and link to this repository:
+The original compilation, schema and documentation are under [CC BY 4.0](LICENSE-DATA); the source code is under the [MIT License](LICENSE-CODE). Third-party data and labels remain subject to their source terms and are **not relicensed** here: see [NOTICE](NOTICE) and [DATA_SOURCES.md](DATA_SOURCES.md). If you use this database commercially, verify the source terms or get any required permission.
 
-> Data from [Pictorium Quality Database](https://github.com/Eful97/pictorium-quality-database), CC BY 4.0
+Suggested credit:
+
+> Data from [Pictorium Quality Database](https://github.com/Eful97/pictorium-quality-database), CC BY 4.0. Quality and format flags are inferred from declared release labels and other documented sources; they are not official specifications.
 
 If you changed the data, say so.
 
+## Evidence, shadow mode and enforce
+
+Every checked title gets a compact `ev` record in `provenance.json`: distinct releases per quality and per format (names are not stored) and a status, `confirmed` or `provisional`. Confirmed means at least 2 distinct 4K releases (2 per format), or fresh JustWatch offers that agree (4K offers only, valid 90 days, countries and platforms recorded in `jw`; best effort on an unofficial endpoint, never fatal).
+
+By default this is **shadow mode**: it only records, the snapshot is unchanged. With `ENFORCE_EVIDENCE=1` a NEW 4K upgrade or NEW format needs confirmation (a title with a single unconfirmed 4K release falls back to its best lower quality, or waits), and a stored quality is lowered only after 3 consecutive lower observations (`qmiss`, reason `downgrade` in `previous`). Stored badges are never removed by the confirmation rule itself: cleaning old badges is a separate, reviewed data change. Check `node snapshot-tools.mjs report` (confirmed/provisional counts) before turning enforce on.
+
+## IMAX
+
+`imax-curated.json` is the only source of `imax`: `{ "tt…": { scope, source, sourceUrl, verifiedAt, notes } }`, `scope` one of `imax`, `imax-enhanced`, `disc`, `streaming`. Adding a record adds the flag at the next update, removing it removes the flag. Records without `source` or `verifiedAt` (the 57 migrated from the seed) are reported as `needs-source`, records verified more than 2 years ago as `stale`.
+
+## Integrity
+
+`manifest.json` holds the SHA-256, size and counts of `av-specs.json`, rewritten with every snapshot. `node snapshot-tools.mjs check` validates the snapshot contract (IMDb ids, quality and format enums, size) and the manifest; `node snapshot-tools.mjs report` prints counts, evidence status, queue sizes and IMAX gaps; `node snapshot-tools.mjs diff old.json new.json` prints a before/after report (fails if titles drop more than 5%). CI runs the check through `npm test`.
+
 ## Missing a title?
+
+The daily missing-title check also puts up to 25 untracked popular titles on the waiting list (`state.json`), where the waiting workflows check them with the normal limits. TMDB movie/series mappings are cached in `state.json` (`map`), so a known title is not looked up again.
+
 
 [Open a title request](https://github.com/Eful97/pictorium-quality-database/issues/new?template=request-title.yml) with its IMDb id. The next run checks it and answers on the issue. Movies only.
 
@@ -60,7 +79,7 @@ Three GitHub Actions do the work, using TMDB, Torrentio and, for the charts, Jus
 
 **Update movies** (several times a day) checks a batch of movies on Torrentio and commits the changes.
 
-**Update series** (three times a day, 07:17, 15:17 and 23:17 UTC, plus manual runs) does the same for TV series. It has the same limits and options as the movie one. A series is rated on S01E01. The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
+**Update series** (three times a day, 07:17, 15:17 and 23:17 UTC, plus manual runs) does the same for TV series. It has the same limits and options as the movie one. A series is rated on S01E01 and on the premiere of its latest aired season (the best release wins; 1 extra TMDB and 1 extra Torrentio request per multi-season series). The two workflows share a concurrency group: they queue and never run together, and only one run can wait in the queue.
 
 - **Which titles:** open requests, today's streaming charts, the waiting list, and up to 20 titles per run still below 4K, checked longest ago. The update workflows set `CHARTS_ONLY=1`; without it they also look for recent popular titles, backfill the most-voted of all time and recheck every title. A title is due once a day while below 4K, once a week when it is 4K without HDR, and every 90 days once it is 4K with HDR or Dolby Vision; open requests and the waiting list do not follow this rule.
 - **Streaming charts:** every run reads the JustWatch and FlixPatrol charts of the countries [Pictorium](https://github.com/Eful97/Pictorium) offers. Charting titles are checked when due, up to 200 per run, never-checked titles first.

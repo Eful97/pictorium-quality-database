@@ -18,7 +18,7 @@ function setup(specs, state = {}, prov = {}) {
 const read = (dir, n) => JSON.parse(fs.readFileSync(path.join(dir, n), "utf8"))
 
 /** Routes by URL. `streams[id]` = array | status number; `kind[id]` = movie|series|ambiguous. */
-function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb = {}, year = {}, log = [], jw = {}, fp = [] } = {}) {
+function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb = {}, year = {}, log = [], jw = {}, fp = [], tv = { seasons: [{ season_number: 1, air_date: "2020-01-01" }] } } = {}) {
   return async (url) => {
     log.push(url)
     const json = (b, status = 200) => new Response(JSON.stringify(b), { status })
@@ -28,6 +28,7 @@ function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb =
     if (url.includes("api.github.com")) return json(issues)
     if (url.includes("/discover/movie")) return json({ results: discover.map((id) => ({ id })) })
     if (url.includes("/discover/tv")) return json({ results: [] })
+    if (/\/tv\/\d+\?api_key/.test(url)) return json(tv)
     if ((m = url.match(/\/(?:movie|tv)\/(\d+)\/external_ids/))) return json({ imdb_id: imdb[m[1]] ?? null })
     if ((m = url.match(/\/find\/(tt\d+)/))) {
       const k = kind[m[1]] ?? "movie"
@@ -36,6 +37,7 @@ function fakeFetch({ streams = {}, kind = {}, issues = [], discover = [], imdb =
     }
     if ((m = url.match(/\/stream\/(?:movie\/|series\/)(tt\d+)(?:%3A(\d+)%3A1)?\.json/))) {
       const s = streams[m[1]] || []
+      if (m[2] && m[2] !== "1") return json({ streams: streams[`${m[1]}:${m[2]}`] || [] })
       return typeof s === "number" ? new Response("x", { status: s }) : json({ streams: s })
     }
     throw new Error(`unexpected ${url}`)
@@ -238,6 +240,19 @@ test("series: only S01E01 is requested, even without a real release", async () =
   assert.ok(read(dir, "state.json").waiting.tt5000004)
 })
 
+test("series: latest aired season premiere is also sampled; best release wins across samples", async () => {
+  const dir = setup({})
+  const log = []
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000004" }]
+  const tv = { seasons: [{ season_number: 1, air_date: "2020-01-01" }, { season_number: 3, air_date: "2025-01-01" }, { season_number: 4, air_date: "2030-01-01" }] }
+  const f = fakeFetch({ issues, tv, kind: { tt5000004: "series" }, log, streams: { tt5000004: [{ title: "Show S01E01 1080p" }], "tt5000004:3": [{ title: "Show S03E01 2160p DV" }] } })
+  await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
+  const calls = log.filter((u) => u.includes("/stream/"))
+  assert.equal(calls.length, 2)
+  assert.ok(calls[1].includes("tt5000004%3A3%3A1"))
+  assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "4K", formats: ["dv"] })
+})
+
 test("MEDIA=tv discovers only series, MEDIA=movie only movies", async () => {
   for (const [media, absent] of [["tv", "/discover/movie"], ["movie", "/discover/tv"]]) {
     const dir = setup({})
@@ -315,4 +330,30 @@ test("charts: known and new titles are checked, wrong type, checked today and fr
   assert.equal(read(dir, "provenance.json").tt6000005.via, "chart")
   assert.ok(!log.some((u) => u.includes("/tv/6/external_ids")))
   assert.ok(!log.some((u) => u.includes("/find/tt6000006")))
+})
+
+test("evidence is recorded in shadow mode, snapshot unchanged by the rule; mapping cached", async () => {
+  const dir = setup({})
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000010" }]
+  const env = { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }
+  const log1 = []
+  await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, streams: { tt5000010: [{ title: "Film 1080p DV" }] }, log: log1 }) })
+  assert.deepEqual(read(dir, "av-specs.json").tt5000010, { quality: "FHD", formats: ["dv"] })
+  const ev = read(dir, "provenance.json").tt5000010.ev
+  assert.deepEqual([ev.q, ev.f, ev.status], [{ FHD: 1 }, { dv: 1 }, "provisional"])
+  assert.equal(read(dir, "state.json").map.tt5000010, "m0")
+  assert.ok(log1.some((u) => u.includes("/find/")))
+  const log2 = []
+  await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, streams: { tt5000010: [{ title: "Film 1080p DV" }] }, log: log2 }) })
+  assert.ok(!log2.some((u) => u.includes("/find/")), "mapping reused")
+  assert.ok(log2.some((u) => u.includes("/stream/")))
+})
+
+test("ENFORCE_EVIDENCE=1: a single 4K release does not create a 4K badge", async () => {
+  const dir = setup({})
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000011" }]
+  const env = { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r", ENFORCE_EVIDENCE: "1" }
+  await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, streams: { tt5000011: [{ title: "Film 2160p DV" }] } }) })
+  assert.equal(read(dir, "av-specs.json").tt5000011, undefined)
+  assert.ok(read(dir, "state.json").waiting.tt5000011)
 })

@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import {
   admitNew, applyStats, statsBlock, buildNewEntry, buildQueue, classifyFindResult, isExpired, observeTitle, overwriteEntry,
-  minReleasesFor, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
+  lastAiredSeason, minReleasesFor, parseIssueTitleId, parseTorrentioRecord, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "../lib.mjs"
 
 const stream = (title) => ({ title })
@@ -205,4 +205,38 @@ test("classifyFindResult: an id filed as both goes to the record with more votes
   assert.equal(classifyFindResult(found(3, 3)), "ambiguous")
   assert.equal(releaseYear(found(1, 500), "series"), 2020)
   assert.equal(releaseYear(found(30000, 2), "movie"), 1999)
+})
+
+test("CAM/TS releases never contribute quality or formats", () => {
+  for (const f of ["Movie.2026.2160p.CAM", "Movie.2026.1080p.TS", "Movie.2026.2160p.HDTS.DV.Atmos", "Movie 2026 2160p HDCAM", "Movie.2026.2160p.TELESYNC.HDR"]) {
+    assert.deepEqual(parseTorrentioRecord({ behaviorHints: { filename: f } }), { quality: null, formats: [], numeric: false }, f)
+  }
+})
+
+test("real releases and look-alike tokens are not excluded", () => {
+  const p = parseTorrentioRecord({ behaviorHints: { filename: "Movie.2026.2160p.WEB-DL.DV.Atmos.mkv" } })
+  assert.equal(p.quality, "4K")
+  assert.deepEqual(p.formats, ["dv", "atmos"])
+  assert.equal(parseTorrentioRecord({ behaviorHints: { filename: "Cameron.Show.2026.1080p.BluRay.mkv" } }).quality, "FHD")
+  // trailing .ts container next to a real source is not telesync
+  assert.equal(parseTorrentioRecord({ behaviorHints: { filename: "Movie.2026.2160p.WEB-DL.x265.ts" } }).quality, "4K")
+})
+
+test("CAM release alongside a valid one: only the valid one counts", () => {
+  const c = selectCandidate([
+    { behaviorHints: { filename: "Movie.2026.2160p.CAM.HDR" } },
+    { behaviorHints: { filename: "Movie.2026.1080p.WEB-DL" } },
+  ])
+  assert.equal(c.quality, "FHD")
+  assert.deepEqual(c.formats, [])
+})
+
+test("lastAiredSeason: latest aired regular season, no specials/future", () => {
+  const tv = { seasons: [
+    { season_number: 0, air_date: "2020-01-01" }, { season_number: 1, air_date: "2020-02-01" },
+    { season_number: 2, air_date: "2022-02-01" }, { season_number: 3, air_date: "2030-01-01" }, { season_number: 4, air_date: null },
+  ] }
+  assert.equal(lastAiredSeason(tv, "2026-12-15"), 2)
+  assert.equal(lastAiredSeason({ seasons: [{ season_number: 1, air_date: "2020-01-01" }] }, "2026-12-15"), null) // single season: no second call
+  assert.equal(lastAiredSeason({}, "2026-12-15"), null)
 })
