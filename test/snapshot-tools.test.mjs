@@ -32,6 +32,7 @@ test("published snapshot satisfies the contract and manifest is current", () => 
   assert.deepEqual(validateSnapshot(JSON.parse(raw), Buffer.byteLength(raw)), [])
   const m = JSON.parse(fs.readFileSync(new URL("../manifest.json", import.meta.url), "utf8"))
   assert.deepEqual(m, buildManifest(raw, m.snapshot, m))
+  assert.ok(Date.parse(m.generatedAt))
   assert.equal(m.counts.titles, Object.keys(JSON.parse(raw)).length)
   assert.deepEqual(m.counts, summarize(JSON.parse(raw)))
 })

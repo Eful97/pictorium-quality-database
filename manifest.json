@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "snapshot": "av-specs.json",
-  "sha256": "22b1abc80ca19ee522d9dd9f30168fefb83f449682be8103fc126c7bfc06886c",
-  "bytes": 771011,
+  "sha256": "efa5a751170a2ab68e8037d42d01072572905dc281db38321e2ca5b568a99d10",
+  "bytes": 770991,
   "counts": {
     "titles": 15744,
     "quality": {
@@ -16,7 +16,8 @@
       "hdr": 5667,
       "hdr10plus": 1672,
       "atmos": 1992,
-      "imax": 57
+      "imax": 54
     }
-  }
+  },
+  "generatedAt": "2026-12-16T18:30:05.586Z"
 }

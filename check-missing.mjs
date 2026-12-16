@@ -49,10 +49,11 @@ export const REQUEUE_DAYS = 28
  * Pure: a title that expired from the waiting list but is still popular (slow release) gets another
  * waiting period, REQUEUE_DAYS after it expired. Returns the ids added.
  */
-export function requeueExpired(state, popularIds, nowIso, cap) {
+export function requeueExpired(state, popularIds, nowIso, cap, ignore = {}) {
   const added = []
   for (const id of popularIds) {
     if (added.length >= cap) break
+    if (id in ignore) continue
     if (!(Date.parse(nowIso) - Date.parse(state.expired?.[id]) > REQUEUE_DAYS * DAY)) continue
     delete state.expired[id]
     state.waiting ??= {}
@@ -159,7 +160,7 @@ async function main() {
   fs.writeFileSync(path.join(here, "missing.json"), `${JSON.stringify(missing.map((m) => m.id))}\n`, "utf8") // local only (git-ignored): CI runs are separate
   // The durable hand-off: state.json (committed by the workflow) -> waiting workflows recheck them.
   const added = enqueueMissing(state, interleave(missing.filter((m) => m.type === "movie").map((m) => m.id), missing.filter((m) => m.type === "tv").map((m) => m.id)), new Date(now).toISOString())
-  added.push(...requeueExpired(state, found.map((f) => f.id), new Date(now).toISOString(), MISSING_QUEUE_CAP - added.length))
+  added.push(...requeueExpired(state, found.map((f) => f.id), new Date(now).toISOString(), MISSING_QUEUE_CAP - added.length, ignore))
   state.series ??= {}
   for (const m of missing) if (m.type === "tv" && added.includes(m.id)) state.series[m.id] = 1 // routes it to the series workflow
   if (added.length) fs.writeFileSync(path.join(here, "state.json"), `${JSON.stringify(state, null, 2)}\n`, "utf8")

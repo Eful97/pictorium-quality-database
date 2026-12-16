@@ -58,3 +58,9 @@ test("requeueExpired: only long-expired popular ids, within the cap", () => {
   assert.deepEqual(Object.keys(state.expired), ["tt0000002", "tt0000003"])
   assert.ok(state.waiting.tt0000001)
 })
+
+test("requeueExpired: ignored titles stay expired", () => {
+  const state = { waiting: {}, expired: { tt0000001: "2026-10-01" } }
+  assert.deepEqual(requeueExpired(state, ["tt0000001"], "2026-12-15T00:00:00Z", 5, { tt0000001: "n/a" }), [])
+  assert.ok(state.expired.tt0000001)
+})

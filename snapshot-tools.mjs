@@ -140,6 +140,7 @@ function main(argv) {
     const errors = validateSnapshot(JSON.parse(raw), Buffer.byteLength(raw), MIN_TITLES)
     const m = JSON.parse(fs.readFileSync("manifest.json", "utf8"))
     if (JSON.stringify(m) !== JSON.stringify(buildManifest(raw, m.snapshot, m))) errors.push("manifest.json out of date: run `node snapshot-tools.mjs manifest`")
+    if (!m.generatedAt) errors.push("manifest.json has no generatedAt")
     if (errors.length) { console.error(errors.slice(0, 20).join("\n")); process.exit(1) }
     console.log("snapshot and manifest OK")
     for (const [id, v] of Object.entries(curatedImaxReport(readJson("imax-curated.json", {}), Date.now(), JSON.parse(raw)))) console.warn(`warning: imax ${id}: ${v}`)
