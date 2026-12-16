@@ -16,6 +16,10 @@ on:
         description: "Do 3 real requests and write nothing (checks the runner is not blocked)"
         type: boolean
         default: true
+      full_run:
+        description: "Also discover new titles and recheck older ones, like the monthly run (needs dry_run off)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -54,7 +58,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
-          CHARTS_ONLY: ${{ github.event.schedule == '37 1 2 * *' && '0' || '1' }}
+          CHARTS_ONLY: ${{ (github.event.schedule == '37 1 2 * *' || inputs.full_run) && '0' || '1' }}
         run: node update.mjs
       - name: Validate snapshot before commit
         if: ${{ !inputs.dry_run }}

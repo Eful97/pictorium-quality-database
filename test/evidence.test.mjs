@@ -75,3 +75,9 @@ test("curated IMAX is not added to HD/SD entries", () => {
   applyCuratedImax(specs, { tt0000001: { scope: "imax" }, tt0000002: { scope: "imax" } })
   assert.deepEqual(specs, { tt0000001: { quality: "HD", formats: [] }, tt0000002: { quality: "FHD", formats: ["imax"] } })
 })
+
+test("curated imax records that can set no flag are reported", () => {
+  const r = { scope: "imax", source: "x", verifiedAt: "2026-12-01" }
+  const out = curatedImaxReport({ tt0000001: r, tt0000002: r, tt0000003: r }, Date.parse("2026-12-16"), { tt0000002: { quality: "HD" }, tt0000003: { quality: "4K" } })
+  assert.deepEqual(out, { tt0000001: "not-in-snapshot", tt0000002: "below-fhd" })
+})

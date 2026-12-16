@@ -271,14 +271,17 @@ export const IMAX_STALE_DAYS = 730
 /** Curated records usable for the merge (valid IMDb id + known scope). */
 const usableImax = (curated) => Object.entries(isRecord(curated) ? curated : {}).filter(([id, r]) => IMDB_ID_RE.test(id) && isRecord(r) && IMAX_SCOPES.includes(r.scope))
 
-/** `needs-source` (no source/date), `stale` (verified long ago) or `invalid` (unusable record), per id. */
-export function curatedImaxReport(curated, now = Date.now()) {
+/** `needs-source` (no source/date), `stale` (verified long ago) or `invalid` (unusable record), per id.
+ * With `specs`, also the records that can set no flag: `not-in-snapshot` and `below-fhd`. */
+export function curatedImaxReport(curated, now = Date.now(), specs) {
   const out = {}
   const usable = new Set(usableImax(curated).map(([id]) => id))
   for (const [id, r] of Object.entries(isRecord(curated) ? curated : {})) {
     if (!usable.has(id)) out[id] = "invalid"
     else if (!r.source || !r.verifiedAt) out[id] = "needs-source"
     else if (now - Date.parse(r.verifiedAt) > IMAX_STALE_DAYS * 86400000) out[id] = "stale"
+    else if (specs && !specs[id]) out[id] = "not-in-snapshot"
+    else if (specs && specs[id].quality !== "4K" && specs[id].quality !== "FHD") out[id] = "below-fhd"
   }
   return out
 }

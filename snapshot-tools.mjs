@@ -116,7 +116,7 @@ export function buildReport(specs, provenance, state, curated, now = Date.now())
     }
   }
   const imax = {}
-  for (const v of Object.values(curatedImaxReport(curated, now))) imax[v] = (imax[v] ?? 0) + 1
+  for (const v of Object.values(curatedImaxReport(curated, now, specs))) imax[v] = (imax[v] ?? 0) + 1
   const lowering = Object.entries(provenance).filter(([, p]) => p?.qmiss).map(([id]) => id)
   return {
     ...summarize(specs), evidence, evidenceByQuality: byQuality, provisionalByDecade: byDecade, provisionalClaims,
@@ -142,7 +142,7 @@ function main(argv) {
     if (JSON.stringify(m) !== JSON.stringify(buildManifest(raw, m.snapshot, m))) errors.push("manifest.json out of date: run `node snapshot-tools.mjs manifest`")
     if (errors.length) { console.error(errors.slice(0, 20).join("\n")); process.exit(1) }
     console.log("snapshot and manifest OK")
-    for (const [id, v] of Object.entries(curatedImaxReport(readJson("imax-curated.json", {})))) console.warn(`warning: imax ${id}: ${v}`)
+    for (const [id, v] of Object.entries(curatedImaxReport(readJson("imax-curated.json", {}), Date.now(), JSON.parse(raw)))) console.warn(`warning: imax ${id}: ${v}`)
   } else if (cmd === "gate") {
     // Before a bot commit (GITHUB_TOKEN pushes do not trigger CI): contract + manifest + no drastic drop vs HEAD.
     const raw = fs.readFileSync("av-specs.json", "utf8")
