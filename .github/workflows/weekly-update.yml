@@ -6,6 +6,8 @@ name: Update movies
 on:
   schedule:
     - cron: "17 3,11,19 * * *"
+    # Monthly discovery and full recheck (new titles capped at 100), bounded by the time budget.
+    - cron: "37 1 1 * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -50,7 +52,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: movie
-          CHARTS_ONLY: "1"
+          CHARTS_ONLY: ${{ github.event.schedule == '37 1 1 * *' && '0' || '1' }}
         run: node update.mjs
       - name: Validate snapshot before commit
         if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}

@@ -1,115 +1,101 @@
 {
- "tt0114388": {
-  "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
- },
  "tt0371746": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Iron_Man_(2008_film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt0372784": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Batman_Begins",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt0468569": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/The_Dark_Knight",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt0816692": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
- },
- "tt10366460": {
-  "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Interstellar_(film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt10648342": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Thor:_Love_and_Thunder",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1074638": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Skyfall",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt10872600": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Spider-Man:_No_Way_Home",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt10954984": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Nope_(film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt11315808": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Joker:_Folie_%C3%A0_Deux",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1160419": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Dune_(2021_film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt12037194": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Furiosa:_A_Mad_Max_Saga",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1211837": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Doctor_Strange_(2016_film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1228705": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Iron_Man_2",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1229238": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Mission:_Impossible_%E2%80%93_Ghost_Protocol",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt12439741": {
   "scope": "imax",
@@ -120,282 +106,282 @@
  },
  "tt12584954": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Twisters_(film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1300854": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Iron_Man_3",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1345836": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/The_Dark_Knight_Rises",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1375666": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Inception",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt14539740": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Godzilla_x_Kong:_The_New_Empire",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1477834": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Aquaman_(film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt15239678": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Dune:_Part_Two",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt15398776": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Oppenheimer_(film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1630029": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Avatar:_The_Way_of_Water",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1745960": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Top_Gun:_Maverick",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1825683": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Black_Panther_(film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt18412256": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Alien:_Romulus",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt1843866": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Captain_America:_The_Winter_Soldier",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt2015381": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_(film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt2049403": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Beetlejuice_Beetlejuice",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt2382320": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/No_Time_to_Die",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt2488496": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Star_Wars:_The_Force_Awakens",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt2527336": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Star_Wars:_The_Last_Jedi",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt2527338": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Star_Wars:_The_Rise_of_Skywalker",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt2975590": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Batman_v_Superman:_Dawn_of_Justice",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt3498820": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Captain_America:_Civil_War",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt3501632": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Thor:_Ragnarok",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt3748528": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Rogue_One",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt3896198": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_Vol._2",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt4154756": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Avengers:_Infinity_War",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt4154796": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Avengers:_Endgame",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt4633694": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Spider-Man:_Into_the_Spider-Verse",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt5013056": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Dunkirk_(2017_film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt6263850": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Deadpool_&_Wolverine",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt6320628": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Spider-Man:_Far_From_Home",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt6334354": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/The_Suicide_Squad_(film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt6710474": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Everything_Everywhere_All_at_Once",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt6723592": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Tenet",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt6791350": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_Vol._3",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt8579674": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/1917_(2019_film)",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt9114286": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Black_Panther:_Wakanda_Forever",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt9218128": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Gladiator_II",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt9376612": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Shang-Chi_and_the_Legend_of_the_Ten_Rings",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt9419884": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Doctor_Strange_in_the_Multiverse_of_Madness",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  },
  "tt9603212": {
   "scope": "imax",
-  "source": null,
-  "sourceUrl": null,
-  "verifiedAt": null,
-  "notes": "migrated from the seed; needs a verifiable source"
+  "source": "Wikipedia",
+  "sourceUrl": "https://en.wikipedia.org/wiki/Mission:_Impossible_%E2%80%93_Dead_Reckoning_Part_One",
+  "verifiedAt": "2026-12-16",
+  "notes": "article reports an IMAX release or IMAX filming"
  }
 }

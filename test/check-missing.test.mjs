@@ -36,7 +36,7 @@ test("renderReport: all clear vs findings", () => {
   assert.match(r, /Non risolti su TMDB: 1/)
 })
 
-import { enqueueMissing, interleave } from "../check-missing.mjs"
+import { enqueueMissing, interleave, requeueExpired } from "../check-missing.mjs"
 
 test("enqueueMissing: waiting list, cap, no duplicates, respects expired/skip", () => {
   const state = { waiting: { tt0000001: { firstSeen: "x" } }, expired: { tt0000002: "d" }, skip: { tt0000003: "movie" } }
@@ -50,4 +50,11 @@ test("enqueueMissing: waiting list, cap, no duplicates, respects expired/skip", 
 test("interleave: movies and series alternate, so the cap serves both", () => {
   assert.deepEqual(interleave(["m1", "m2", "m3"], ["s1"]), ["m1", "s1", "m2", "m3"])
   assert.deepEqual(enqueueMissing({}, interleave(["m1", "m2", "m3"], ["s1", "s2"]), "t", 4), ["m1", "s1", "m2", "s2"])
+})
+
+test("requeueExpired: only long-expired popular ids, within the cap", () => {
+  const state = { waiting: {}, expired: { tt0000001: "2026-10-01", tt0000002: "2026-12-10", tt0000003: "2026-10-01" } }
+  assert.deepEqual(requeueExpired(state, ["tt0000001", "tt0000002", "tt0000009", "tt0000003"], "2026-12-15T00:00:00Z", 1), ["tt0000001"])
+  assert.deepEqual(Object.keys(state.expired), ["tt0000002", "tt0000003"])
+  assert.ok(state.waiting.tt0000001)
 })

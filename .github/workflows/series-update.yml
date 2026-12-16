@@ -8,6 +8,8 @@ name: Update series
 on:
   schedule:
     - cron: "17 7,15,23 * * *"
+    # Monthly discovery and full recheck (new titles capped at 100), bounded by the time budget.
+    - cron: "37 1 2 * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -52,7 +54,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
-          CHARTS_ONLY: "1"
+          CHARTS_ONLY: ${{ github.event.schedule == '37 1 2 * *' && '0' || '1' }}
         run: node update.mjs
       - name: Validate snapshot before commit
         if: ${{ !inputs.dry_run }}

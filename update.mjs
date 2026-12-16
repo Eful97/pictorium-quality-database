@@ -484,7 +484,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   writeJson(file("state.json"), state)
   if (dirty) {
     writeMap(file("av-specs.json"), specs)
-    writeJson(file("manifest.json"), buildManifest(fs.readFileSync(file("av-specs.json"), "utf8")))
+    writeJson(file("manifest.json"), buildManifest(fs.readFileSync(file("av-specs.json"), "utf8"), "av-specs.json", readJson(file("manifest.json"), null), nowIso))
     writeMap(file("provenance.json"), provenance)
     try { // README counter; skipped when the file or its markers are missing
       const readme = fs.readFileSync(file("README.md"), "utf8")

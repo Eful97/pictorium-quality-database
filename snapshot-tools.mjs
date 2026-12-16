@@ -49,15 +49,18 @@ export function validateSnapshot(specs, bytes = 0, minTitles = 0) {
   return errors
 }
 
-export function buildManifest(raw, snapshot = "av-specs.json") {
+/** `generatedAt` = when the snapshot content last changed: kept from `previous` while the hash is the same. */
+export function buildManifest(raw, snapshot = "av-specs.json", previous, now) {
   const specs = JSON.parse(raw)
-  return {
+  const manifest = {
     schemaVersion: 1,
     snapshot,
     sha256: crypto.createHash("sha256").update(raw).digest("hex"),
     bytes: Buffer.byteLength(raw),
     counts: summarize(specs),
   }
+  const generatedAt = previous?.sha256 === manifest.sha256 ? previous.generatedAt ?? now : now
+  return generatedAt ? { ...manifest, generatedAt } : manifest
 }
 
 export function diffSnapshots(a, b, sample = 5) {
@@ -131,12 +134,12 @@ export function buildReport(specs, provenance, state, curated, now = Date.now())
 function main(argv) {
   const [cmd, ...rest] = argv
   if (cmd === "manifest") {
-    fs.writeFileSync("manifest.json", JSON.stringify(buildManifest(fs.readFileSync("av-specs.json", "utf8")), null, 2) + "\n")
+    fs.writeFileSync("manifest.json", JSON.stringify(buildManifest(fs.readFileSync("av-specs.json", "utf8"), "av-specs.json", readJson("manifest.json", null), new Date().toISOString()), null, 2) + "\n")
   } else if (cmd === "check") {
     const raw = fs.readFileSync("av-specs.json", "utf8")
     const errors = validateSnapshot(JSON.parse(raw), Buffer.byteLength(raw), MIN_TITLES)
     const m = JSON.parse(fs.readFileSync("manifest.json", "utf8"))
-    if (JSON.stringify(m) !== JSON.stringify(buildManifest(raw, m.snapshot))) errors.push("manifest.json out of date: run `node snapshot-tools.mjs manifest`")
+    if (JSON.stringify(m) !== JSON.stringify(buildManifest(raw, m.snapshot, m))) errors.push("manifest.json out of date: run `node snapshot-tools.mjs manifest`")
     if (errors.length) { console.error(errors.slice(0, 20).join("\n")); process.exit(1) }
     console.log("snapshot and manifest OK")
     for (const [id, v] of Object.entries(curatedImaxReport(readJson("imax-curated.json", {})))) console.warn(`warning: imax ${id}: ${v}`)
@@ -145,7 +148,7 @@ function main(argv) {
     const raw = fs.readFileSync("av-specs.json", "utf8")
     const errors = validateSnapshot(JSON.parse(raw), Buffer.byteLength(raw), MIN_TITLES)
     const m = readJson("manifest.json", null)
-    if (!m || JSON.stringify(m) !== JSON.stringify(buildManifest(raw, m.snapshot))) errors.push("manifest.json missing or out of date")
+    if (!m || JSON.stringify(m) !== JSON.stringify(buildManifest(raw, m.snapshot, m))) errors.push("manifest.json missing or out of date")
     try {
       const d = diffSnapshots(JSON.parse(execFileSync("git", ["show", "HEAD:av-specs.json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })), JSON.parse(raw))
       console.log(d.report)

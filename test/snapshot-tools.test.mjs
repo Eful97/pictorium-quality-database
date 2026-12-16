@@ -31,7 +31,7 @@ test("published snapshot satisfies the contract and manifest is current", () => 
   const raw = fs.readFileSync(new URL("../av-specs.json", import.meta.url), "utf8")
   assert.deepEqual(validateSnapshot(JSON.parse(raw), Buffer.byteLength(raw)), [])
   const m = JSON.parse(fs.readFileSync(new URL("../manifest.json", import.meta.url), "utf8"))
-  assert.deepEqual(m, buildManifest(raw, m.snapshot))
+  assert.deepEqual(m, buildManifest(raw, m.snapshot, m))
   assert.equal(m.counts.titles, Object.keys(JSON.parse(raw)).length)
   assert.deepEqual(m.counts, summarize(JSON.parse(raw)))
 })
@@ -69,4 +69,10 @@ test("validate: minimum titles and 10-digit IMDb ids", () => {
   assert.equal(validateSnapshot({}, 0, 1000).length, 1)
   assert.deepEqual(validateSnapshot({ tt1234567890: { quality: "4K", formats: [] } }), [])
   assert.deepEqual(validateSnapshot(A, 0, 2), [])
+})
+
+test("manifest generatedAt changes only when the snapshot does", () => {
+  const a = buildManifest('{}', "s", null, "2026-12-01")
+  assert.equal(buildManifest('{}', "s", a, "2026-12-02").generatedAt, "2026-12-01")
+  assert.equal(buildManifest('{ }', "s", a, "2026-12-02").generatedAt, "2026-12-02")
 })
