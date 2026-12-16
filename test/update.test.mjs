@@ -270,8 +270,33 @@ test("series: a failing second sample does not discard S01E01 (title checked, co
     assert.deepEqual(read(dir, "av-specs.json").tt5000004, { quality: "FHD", formats: [] }, mode)
     assert.ok(read(dir, "state.json").checked.tt5000004, mode)
     assert.equal(r.metrics.secondSampleFailed, 1, mode)
-    assert.equal(read(dir, "provenance.json").tt5000004.s2fail ?? "2026-12-01", "2026-12-01")
+    assert.equal(read(dir, "provenance.json").tt5000004.s2fail, "2026-12-01")
   }
+})
+
+test("series: a block on the second sample saves S01E01, then stops the run", async () => {
+  const dir = setup({})
+  const issues = [4, 6].map((n) => ({ number: n, body: `### IMDb id or link\n\ntt500000${n}` }))
+  const tv = { seasons: [{ season_number: 3, air_date: "2025-01-01" }] }
+  const inner = fakeFetch({ issues, tv, kind: { tt5000004: "series" }, streams: { tt5000004: [{ title: "Show S01E01 1080p" }] } })
+  const f = async (url, init) => (url.includes("tt5000004%3A3%3A1") ? new Response("x", { status: 403 }) : inner(url, init))
+  const r = await run({ ...base, dir, env: { ...base.env, GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: f })
+  assert.equal(r.stopped, 403)
+  assert.equal(read(dir, "av-specs.json").tt5000004.quality, "FHD")
+  assert.equal(read(dir, "state.json").checked.tt5000006, undefined)
+})
+
+test("time budget: keeps progress, leaves the rest, records the run and new claims", async () => {
+  const dir = setup({})
+  let t = 0
+  const issues = [1, 2, 3].map((n) => ({ number: n, body: `### IMDb id or link\n\ntt500000${n}` }))
+  const streams = { tt5000001: [{ title: "X 2160p" }], tt5000002: [{ title: "X 2160p" }], tt5000003: [{ title: "X 2160p" }] }
+  const r = await run({ ...base, dir, clock: () => t, sleep: async () => { t += 60000 }, env: { ...base.env, TIME_BUDGET_MIN: "1", GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: fakeFetch({ issues, streams }) })
+  assert.equal(r.stopped, null)
+  assert.equal(Object.keys(read(dir, "av-specs.json")).length, 1)
+  const [last] = read(dir, "state.json").runs
+  assert.equal(last.outOfTime, true)
+  assert.deepEqual(last.newClaims, { confirmed: 0, provisional: 1 })
 })
 
 test("MEDIA=tv discovers only series, MEDIA=movie only movies", async () => {
@@ -408,4 +433,13 @@ test("imax-curated.json: unreadable file stops the run before writing; missing f
   assert.deepEqual(read(dir, "av-specs.json").tt5000020.formats, ["imax"]) // untouched
   fs.writeFileSync(path.join(dir, "imax-curated.json"), "{ not json")
   await assert.rejects(run({ ...base, dir, env, fetchImpl: f() }), /imax-curated.json unreadable/)
+})
+
+test("time budget: a pause that would pass the deadline is not waited out", async () => {
+  const dir = setup({})
+  const waits = []
+  const issues = [{ number: 1, body: "### IMDb id or link\n\ntt5000001" }]
+  const r = await run({ ...base, dir, clock: () => 0, sleep: async (ms) => { waits.push(ms) }, env: { ...base.env, TIME_BUDGET_MIN: "1", GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r" }, fetchImpl: fakeFetch({ issues, streams: { tt5000001: 429 } }) })
+  assert.equal(r.stopped, 429)
+  assert.deepEqual(waits, [])
 })

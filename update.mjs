@@ -12,10 +12,13 @@
 // WAITING_ONLY=1 (only recheck the waiting list: no issues, discovery or refresh).
 // CHARTS_ONLY=1 (no discovery, backfill, priority or strict rechecks: charts,
 // issues, waiting list and a few titles still below 4K).
-// Torrentio is queried serially (>= 2200 ms apart); 429/Retry-After
-// pauses and retries, at most 3 times per run; after that, or on 401/403, it
-// stops the run, keeps the progress made so far and leaves unprocessed
-// issues open. No raw responses, links or hashes are stored.
+// TIME_BUDGET_MIN=n (default 45): past it no new title is started and the
+// progress is written, so the 60 minute job timeout never discards a run.
+// Torrentio is queried serially (>= 2200 ms apart, wider after each block);
+// 429/Retry-After pauses and retries, at most 3 times per run and never past the
+// time budget; after that, or on 401/403, it stops the run, keeps the progress
+// made so far (S01E01 included if the block hit the second sample) and leaves
+// unprocessed issues open. No raw responses, links or hashes are stored.
 import { buildManifest } from "./snapshot-tools.mjs"
 import { claimStatus, collectEvidence, evidenceRecord, gateObservation, nextQuality } from "./evidence.mjs"
 import fs from "node:fs"
@@ -37,6 +40,8 @@ const TIMEOUT_MS = 10000
 const DRY_LIMIT = 3
 const CHARTS_ONLY_REFRESH = 20 // titles below 4K per run, so one that left the charts can still move up
 const DAY = 86400000
+const TIME_BUDGET_MIN = 45
+const RUNS_KEPT = 200 // run history in state.json, for the enforce decision
 const MAP_TTL_MONTHS = 6
 
 const readJson = (file, fallback) => {
@@ -128,7 +133,8 @@ async function tmdbToImdb(fetchImpl, key, tmdbId, type = "movie") {
   }
 }
 
-export async function run({ dir, env = process.env, fetchImpl = fetch, now = Date.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), dryRun = false, log = console.log }) {
+export async function run({ dir, env = process.env, fetchImpl = fetch, now = Date.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), dryRun = false, log = console.log, clock = Date.now }) {
+  const startedAt = clock() // `now` is the date stamp of the run, not a stopwatch
   const file = (n) => path.join(dir, n)
   const key = (env.TMDB_API_KEY ?? "").trim()
   if (!key) {
@@ -139,7 +145,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   if (!specs || typeof specs !== "object") throw new Error("av-specs.json unreadable")
   let dirty = false
   // Requests per host and status class, for the run summary (429/401/403 and errors are never hidden).
-  const metrics = { calls: {}, blocked: 0, errors: 0, secondSampleFailed: 0 }
+  const metrics = { calls: {}, blocked: 0, errors: 0, secondSampleFailed: 0, newClaims: { confirmed: 0, provisional: 0 } }
   const rawFetch = fetchImpl
   fetchImpl = async (url, init) => {
     const host = (() => { try { return new URL(url).hostname } catch { return "other" } })()
@@ -170,6 +176,8 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   const inMedia = (id) => !media || (mediaOf(id) ?? media) === media
   let requests = 0
   let stopped = null
+  const deadline = startedAt + (Number(env.TIME_BUDGET_MIN) > 0 ? Number(env.TIME_BUDGET_MIN) : TIME_BUDGET_MIN) * 60000
+  let outOfTime = false
 
   // 1. Issues -> ids (already-4K and invalid ones are answered without network).
   const issueIds = []
@@ -269,7 +277,9 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       if (res.status === 401 || res.status === 403 || !shouldStopOnHttpStatus(res.status, res.headers)) return res
       const asked = (Number(res.headers?.get?.("retry-after")) || 0) * 1000
       if (pauses >= PAUSES_MS.length || asked > MAX_PAUSE_MS) return res
-      const wait = Math.max(PAUSES_MS[pauses++], asked)
+      const wait = Math.max(PAUSES_MS[pauses], asked)
+      if (clock() + wait >= deadline) return res // no time left to wait it out
+      pauses += 1
       log(`blocked, pausing ${wait / 1000} s (${pauses}/${PAUSES_MS.length})`)
       await sleep(wait)
     }
@@ -277,10 +287,12 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
 
   // 3. Process serially.
   const tried = new Set()
+  const spacing = () => SPACING_MS * (1 + pauses) // slower after every block
   const issueDone = (id, outcome) => { for (const number of issueById.get(id) ?? []) results.push({ number, id, outcome }) }
   for (const { id, via } of queue) {
     if (requests >= budget) break
-    if (requests > 0) await sleep(SPACING_MS)
+    if (requests > 0) await sleep(spacing())
+    if (clock() >= deadline) { outOfTime = true; break }
     requests += 1
 
     // Authoritative TMDB gate: movies and series (ambiguous/unknown ids are skipped).
@@ -343,21 +355,21 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       // effort: if it fails, the S01E01 observation still counts (misses are frozen, see overwriteEntry).
       if (streams && kind === "series" && tmdbId) {
         try {
+          if (clock() >= deadline) throw new Error("time budget")
           const tvRes = await get(fetchImpl, `${TMDB}/tv/${tmdbId}?api_key=${encodeURIComponent(key)}`)
           if (!tvRes.ok) secondFailed = true
           else {
             const season = lastAiredSeason(await tvRes.json(), nowIso.slice(0, 10))
             if (season) {
-              await sleep(SPACING_MS)
+              await sleep(spacing())
               requests += 1
               const res2 = await torrentio(`series/${encodeURIComponent(`${id}:${season}:1`)}`, id)
-              if (shouldStopOnHttpStatus(res2.status, res2.headers)) stopped = res2.status
+              if (shouldStopOnHttpStatus(res2.status, res2.headers)) { stopped = res2.status; secondFailed = true }
               else if (res2.ok) {
                 const body2 = await res2.json()
                 if (Array.isArray(body2?.streams)) streams = [...streams, ...body2.streams]
                 else secondFailed = true
               } else secondFailed = true
-              if (stopped) break
             }
           }
         } catch { secondFailed = true }
@@ -381,6 +393,13 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
     const rawObs = observeTitle(streams, minReleases)
     const obs = enforce ? gateObservation(rawObs, ev, jwRec, specs[id], now) : rawObs
+    // New claims this observation would publish (before any enforce gate): what enforce would delay.
+    const claim = specs[id] ? rawObs : admitNew(candidate) ? candidate : null
+    if (claim) {
+      const count = (status) => { metrics.newClaims[status] += 1 }
+      if (claim.quality === "4K" && specs[id]?.quality !== "4K") count(st.quality)
+      for (const f of claim.formats) if (!specs[id]?.formats?.includes(f) && st.formats[f]) count(st.formats[f])
+    }
     if (enforce && candidate) candidate = gateObservation(candidate, ev, jwRec, null, now)
     state.checked[id] = nowIso.slice(0, 10)
     dirty = true
@@ -416,7 +435,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
       }
     } else if (admitNew(candidate)) {
       specs[id] = buildNewEntry(candidate)
-      provenance[id] = prov({ created: true, addedAt: nowIso })
+      provenance[id] = prov({ created: true, addedAt: nowIso, ...(secondFailed && { s2fail: nowIso.slice(0, 10) }) })
       delete state.waiting[id]
       issueDone(id, "added")
     } else {
@@ -431,6 +450,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
     // Movie gate passed and the strict rule applied: never queue this id as strict again.
     if (specs[id] && Number(id.slice(2)) < LEGACY_ID_LIMIT) provenance[id] = { ...provenance[id], strict: true } // read only for old ids (strictIds)
+    if (stopped) break // blocked on the second sample: this title is saved first
   }
 
   // A catalog cursor stops at the first page holding a title this run did not reach
@@ -456,11 +476,16 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     if (!curatedImax || typeof curatedImax !== "object" || Array.isArray(curatedImax)) throw new Error("imax-curated.json unreadable")
     if (applyCuratedImax(specs, curatedImax)) dirty = true
   }
+  // Run history, written on every real run (check-missing.mjs keeps unknown keys).
+  state.runs = [...(state.runs ?? []), {
+    at: nowIso, ...(media && { media }), ...(waitingOnly && { waitingOnly }), sec: Math.round((clock() - startedAt) / 1000), requests, pauses,
+    blocked: metrics.blocked, ...(stopped && { stopped }), ...(outOfTime && { outOfTime }), secondSampleFailed: metrics.secondSampleFailed, newClaims: metrics.newClaims,
+  }].slice(-RUNS_KEPT)
+  writeJson(file("state.json"), state)
   if (dirty) {
     writeMap(file("av-specs.json"), specs)
     writeJson(file("manifest.json"), buildManifest(fs.readFileSync(file("av-specs.json"), "utf8")))
     writeMap(file("provenance.json"), provenance)
-    writeJson(file("state.json"), state)
     try { // README counter; skipped when the file or its markers are missing
       const readme = fs.readFileSync(file("README.md"), "utf8")
       const next = applyStats(readme, statsBlock(specs, state))
@@ -470,6 +495,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   writeJson(file("issue-results.json"), results)
   log(`metrics: ${JSON.stringify(metrics)}`)
   if (env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `### Requests\n\n\`${JSON.stringify(metrics)}\`\n`) } catch { /* summary is optional */ } }
+  if (outOfTime) log("::warning::time budget reached; progress kept, remaining work next run")
   if (stopped) log(`::warning::stopped on HTTP ${stopped}; progress kept, remaining work next run`)
   return { changed: dirty, requests, stopped, results, metrics }
 }

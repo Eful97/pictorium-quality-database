@@ -121,6 +121,10 @@ export function buildReport(specs, provenance, state, curated, now = Date.now())
     waiting: Object.keys(state.waiting ?? {}).length, expired: Object.keys(state.expired ?? {}).length,
     skipped: Object.keys(state.skip ?? {}).length, series: Object.keys(state.series ?? {}).length,
     downgradeCounting: lowering.length, imaxCuratedIssues: imax,
+    runs: (state.runs ?? []).reduce((a, r) => ({
+      count: a.count + 1, newConfirmed: a.newConfirmed + (r.newClaims?.confirmed ?? 0), newProvisional: a.newProvisional + (r.newClaims?.provisional ?? 0),
+      blocked: a.blocked + (r.blocked ?? 0), outOfTime: a.outOfTime + (r.outOfTime ? 1 : 0),
+    }), { count: 0, newConfirmed: 0, newProvisional: 0, blocked: 0, outOfTime: 0 }),
   }
 }
 
