@@ -6,12 +6,12 @@ A free, open database of video and audio quality for movies: **4K / Full HD / HD
 
 <!-- stats:start -->
 ### Movies
-- Total: 10892
-- 4K: 6179
+- Total: 10894
+- 4K: 6181
 - Full HD: 4661
 - HD: 24
 - SD: 28
-- Waiting: 123
+- Waiting: 125
 
 ### TV series
 - Total: 4838
@@ -19,7 +19,7 @@ A free, open database of video and audio quality for movies: **4K / Full HD / HD
 - Full HD: 3047
 - HD: 251
 - SD: 156
-- Waiting: 425
+- Waiting: 428
 <!-- stats:end -->
 
 *Waiting* = titles with no real release yet (only cinema recordings, or nothing), checked again later. The numbers update with every run that changes data.

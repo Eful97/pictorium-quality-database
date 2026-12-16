@@ -15723,5 +15723,7 @@
 "tt11945412":{"observedAt":"2026-12-16T07:23:53.496Z","via":"chart","created":true,"addedAt":"2026-12-16T07:23:53.496Z","ev":{"at":"2026-12-16T07:23:53.496Z","q":{"HD":1},"f":{},"status":"confirmed","p":[]}},
 "tt43697543":{"observedAt":"2026-12-16T07:23:53.496Z","via":"chart","created":true,"addedAt":"2026-12-16T07:23:53.496Z","ev":{"at":"2026-12-16T07:23:53.496Z","q":{"HD":2,"SD":1},"f":{},"status":"confirmed","p":[]}},
 "tt1782958":{"observedAt":"2026-12-16T07:23:53.496Z","via":"waiting","created":true,"addedAt":"2026-12-16T07:23:53.496Z","ev":{"at":"2026-12-16T07:23:53.496Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]}},
-"tt2162116":{"observedAt":"2026-12-16T07:23:53.496Z","via":"waiting","created":true,"addedAt":"2026-12-16T07:23:53.496Z","ev":{"at":"2026-12-16T07:23:53.496Z","q":{"HD":2},"f":{},"status":"confirmed","p":[]}}
+"tt2162116":{"observedAt":"2026-12-16T07:23:53.496Z","via":"waiting","created":true,"addedAt":"2026-12-16T07:23:53.496Z","ev":{"at":"2026-12-16T07:23:53.496Z","q":{"HD":2},"f":{},"status":"confirmed","p":[]}},
+"tt37967547":{"observedAt":"2026-12-16T12:54:35.369Z","via":"waiting","created":true,"addedAt":"2026-12-16T12:54:35.369Z","ev":{"at":"2026-12-16T12:54:35.369Z","q":{"4K":2,"FHD":9,"HD":6},"f":{},"status":"confirmed","p":[]}},
+"tt38807532":{"observedAt":"2026-12-16T12:54:35.369Z","via":"waiting","created":true,"addedAt":"2026-12-16T12:54:35.369Z","ev":{"at":"2026-12-16T12:54:35.369Z","q":{"4K":3,"FHD":11,"HD":4},"f":{"hdr":3,"dv":3},"status":"confirmed","p":[]}}
 }
