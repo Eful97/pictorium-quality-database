@@ -15556,5 +15556,13 @@
 "tt30691068":{"observedAt":"2026-12-15T12:00:35.251Z","via":"chart","created":true,"addedAt":"2026-12-15T12:00:35.251Z"},
 "tt33014623":{"observedAt":"2026-12-15T12:00:35.251Z","via":"chart","created":true,"addedAt":"2026-12-15T12:00:35.251Z"},
 "tt36841140":{"observedAt":"2026-12-15T12:00:35.251Z","via":"chart","created":true,"addedAt":"2026-12-15T12:00:35.251Z"},
-"tt0081852":{"observedAt":"2026-12-15T12:00:35.251Z","via":"waiting","created":true,"addedAt":"2026-12-15T12:00:35.251Z","strict":true}
+"tt0081852":{"observedAt":"2026-12-15T12:00:35.251Z","via":"waiting","created":true,"addedAt":"2026-12-15T12:00:35.251Z","strict":true},
+"tt0364188":{"observedAt":"2026-12-16T01:37:08.144Z","via":"waiting","created":true,"addedAt":"2026-12-16T01:37:08.144Z","ev":{"at":"2026-12-16T01:37:08.144Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]},"strict":true},
+"tt1194223":{"observedAt":"2026-12-16T01:37:08.144Z","via":"waiting","created":true,"addedAt":"2026-12-16T01:37:08.144Z","ev":{"at":"2026-12-16T01:37:08.144Z","q":{"FHD":2},"f":{},"status":"confirmed","p":[]}},
+"tt1255201":{"observedAt":"2026-12-16T01:37:08.144Z","via":"waiting","created":true,"addedAt":"2026-12-16T01:37:08.144Z","ev":{"at":"2026-12-16T01:37:08.144Z","q":{"FHD":3},"f":{},"status":"confirmed","p":[]}},
+"tt0098820":{"observedAt":"2026-12-16T01:37:08.144Z","via":"waiting","created":true,"addedAt":"2026-12-16T01:37:08.144Z","ev":{"at":"2026-12-16T01:37:08.144Z","q":{"FHD":9,"HD":6,"SD":1},"f":{},"status":"confirmed","p":[]},"strict":true},
+"tt0261470":{"observedAt":"2026-12-16T01:37:08.144Z","via":"waiting","created":true,"addedAt":"2026-12-16T01:37:08.144Z","ev":{"at":"2026-12-16T01:37:08.144Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]},"strict":true},
+"tt0989779":{"observedAt":"2026-12-16T01:37:08.144Z","via":"waiting","created":true,"addedAt":"2026-12-16T01:37:08.144Z","ev":{"at":"2026-12-16T01:37:08.144Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]},"strict":true},
+"tt1281973":{"observedAt":"2026-12-16T01:37:08.144Z","via":"waiting","created":true,"addedAt":"2026-12-16T01:37:08.144Z","ev":{"at":"2026-12-16T01:37:08.144Z","q":{"HD":2,"FHD":1},"f":{},"status":"confirmed","p":[]}},
+"tt13667230":{"observedAt":"2026-12-16T01:37:08.144Z","via":"waiting","created":true,"addedAt":"2026-12-16T01:37:08.144Z","ev":{"at":"2026-12-16T01:37:08.144Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]}}
 }

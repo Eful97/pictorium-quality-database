@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "snapshot": "av-specs.json",
-  "sha256": "82b151fc95d6770448e129e2be34c8aeabb3be97802d9ef5fc17fc84e05e6473",
-  "bytes": 762586,
+  "sha256": "50949c696124d251f6972299ee17fe99130588c59de119547650648c86c71983",
+  "bytes": 762939,
   "counts": {
-    "titles": 15563,
+    "titles": 15571,
     "quality": {
       "4K": 7507,
-      "FHD": 7597,
+      "FHD": 7605,
       "HD": 273,
       "SD": 186
     },
