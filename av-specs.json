@@ -15848,5 +15848,10 @@
 "tt29370857":{"quality":"FHD","formats":[]},
 "tt38277657":{"quality":"4K","formats":[]},
 "tt4855286":{"quality":"HD","formats":[]},
-"tt8976944":{"quality":"FHD","formats":[]}
+"tt8976944":{"quality":"FHD","formats":[]},
+"tt17055444":{"quality":"FHD","formats":[]},
+"tt34374553":{"quality":"4K","formats":["hdr"]},
+"tt36482679":{"quality":"4K","formats":["hdr"]},
+"tt38884617":{"quality":"4K","formats":["dv","hdr","atmos"]},
+"tt39385923":{"quality":"4K","formats":["dv","atmos"]}
 }
