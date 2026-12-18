@@ -16025,5 +16025,9 @@
 "tt1680044":{"observedAt":"2026-12-18T02:18:34.743Z","via":"chart","created":true,"addedAt":"2026-12-18T02:18:34.743Z","ev":{"at":"2026-12-18T02:18:34.743Z","q":{"HD":1,"FHD":1},"f":{},"status":"confirmed","p":[]}},
 "tt23844450":{"observedAt":"2026-12-18T02:18:34.743Z","via":"chart","created":true,"addedAt":"2026-12-18T02:18:34.743Z","ev":{"at":"2026-12-18T02:18:34.743Z","q":{"4K":5,"FHD":21,"HD":6,"SD":1},"f":{"hdr":2},"status":"confirmed","p":[]}},
 "tt33999695":{"observedAt":"2026-12-18T02:18:34.743Z","via":"chart","created":true,"addedAt":"2026-12-18T02:18:34.743Z","ev":{"at":"2026-12-18T02:18:34.743Z","q":{"4K":1,"FHD":7,"HD":2,"SD":1},"f":{"dv":1,"atmos":1},"status":"provisional","p":["q4k","dv","atmos"]}},
-"tt38454816":{"observedAt":"2026-12-18T02:18:34.743Z","via":"waiting","created":true,"addedAt":"2026-12-18T02:18:34.743Z","ev":{"at":"2026-12-18T02:18:34.743Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]}}
+"tt38454816":{"observedAt":"2026-12-18T02:18:34.743Z","via":"waiting","created":true,"addedAt":"2026-12-18T02:18:34.743Z","ev":{"at":"2026-12-18T02:18:34.743Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]}},
+"tt31378509":{"observedAt":"2026-12-18T07:17:31.889Z","via":"waiting","created":true,"addedAt":"2026-12-18T07:17:31.889Z","ev":{"at":"2026-12-18T07:17:31.889Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]}},
+"tt32557122":{"observedAt":"2026-12-18T07:17:31.889Z","via":"waiting","created":true,"addedAt":"2026-12-18T07:17:31.889Z","ev":{"at":"2026-12-18T07:17:31.889Z","q":{"FHD":1},"f":{},"status":"confirmed","p":[]}},
+"tt36283936":{"observedAt":"2026-12-18T07:17:31.889Z","via":"waiting","created":true,"addedAt":"2026-12-18T07:17:31.889Z","ev":{"at":"2026-12-18T07:17:31.889Z","q":{"HD":1},"f":{},"status":"confirmed","p":[]}},
+"tt52701409":{"observedAt":"2026-12-18T07:17:31.889Z","via":"waiting","created":true,"addedAt":"2026-12-18T07:17:31.889Z","ev":{"at":"2026-12-18T07:17:31.889Z","q":{"HD":2},"f":{},"status":"confirmed","p":[]}}
 }
