@@ -389,6 +389,10 @@ test("evidence is recorded in shadow mode, snapshot unchanged by the rule; mappi
   assert.deepEqual([ev.q, ev.f, ev.status], [{ FHD: 1 }, { dv: 1 }, "provisional"])
   assert.equal(read(dir, "state.json").map.tt5000010, "m2020@2612")
   assert.ok(log1.some((u) => u.includes("/find/")))
+  // Recent JustWatch record: no title lookup, so any /find would be the mapping one.
+  const prov = read(dir, "provenance.json")
+  prov.tt5000010.jw = { at: new Date(NOW).toISOString(), q4k: false, f: [], c: [] }
+  fs.writeFileSync(path.join(dir, "provenance.json"), JSON.stringify(prov))
   const log2 = []
   await run({ ...base, dir, env, fetchImpl: fakeFetch({ issues, year: { tt5000010: 2020 }, streams: { tt5000010: [{ title: "Film 1080p DV" }] }, log: log2 }) })
   assert.ok(!log2.some((u) => u.includes("/find/")), "mapping reused")
@@ -459,4 +463,32 @@ test("waiting-only run skips an old title already checked, not a recent one due 
   const asked = log.filter((u) => u.includes("/stream/")).map((u) => u.match(/tt\d+/)[0]).sort()
   assert.deepEqual(asked, ["tt5000022", "tt5000023"])
   assert.ok(read(dir, "state.json").waiting.tt5000021) // still waiting, only not asked today
+})
+
+test("bulk JustWatch lookup: confirms a single 4K release, puts a waiting title with a 4K offer first, survives a block", async () => {
+  const firstSeen = new Date(NOW - 86400000).toISOString()
+  const state = { waiting: { tt5000031: { firstSeen }, tt5000032: { firstSeen } }, map: { tt5000031: "m2026@2612", tt5000032: "m2026@2612" } }
+  const env = { ...base.env, WAITING_ONLY: "1" }
+  const go = async (jwStatus) => {
+    const dir = setup({}, state)
+    const log = []
+    const inner = fakeFetch({ log, streams: { tt5000032: [{ title: "Film 2160p" }] } })
+    const f = async (url, init) => {
+      const m = url.match(/\/find\/(tt\d+)/)
+      if (m) return new Response(JSON.stringify({ movie_results: [{ title: `Film ${m[1]}`, release_date: "2026-06-01" }], tv_results: [] }))
+      if (!url.includes("apis.justwatch.com")) return inner(url, init)
+      const alias = [...JSON.parse(init.body).query.matchAll(/(t\d+):popularTitles\([^)]*?searchQuery:"Film (tt\d+)"/g)].find((x) => x[2] === "tt5000032")[1]
+      return new Response(JSON.stringify({ data: { [alias]: { edges: [{ node: { content: { externalIds: { imdbId: "tt5000032" } }, offers: [{ presentationType: "_4K" }] } }] } } }), { status: jwStatus })
+    }
+    await run({ ...base, dir, env, fetchImpl: f })
+    return { asked: log.filter((u) => u.includes("/stream/")).map((u) => u.match(/tt\d+/)[0]), prov: read(dir, "provenance.json").tt5000032, specs: read(dir, "av-specs.json") }
+  }
+  const ok = await go(200)
+  assert.deepEqual(ok.asked, ["tt5000032", "tt5000031"])
+  assert.equal(ok.prov.ev.status, "confirmed")
+  assert.equal(ok.prov.jw.q4k, true)
+  const blocked = await go(429)
+  assert.deepEqual(blocked.asked, ["tt5000031", "tt5000032"])
+  assert.equal(blocked.specs.tt5000032.quality, "4K")
+  assert.equal(blocked.prov.ev.status, "provisional")
 })

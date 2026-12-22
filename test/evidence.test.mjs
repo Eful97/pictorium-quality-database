@@ -3,7 +3,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { applyCuratedImax, curatedImaxReport, overwriteEntry } from "../lib.mjs"
 import { claimStatus, collectEvidence, evidenceRecord, gateObservation, nextQuality } from "../evidence.mjs"
-import { offersEvidence } from "../charts.mjs"
+import { lookupOffers, offersEvidence } from "../charts.mjs"
 
 const NOW = Date.parse("2026-12-01T00:00:00Z")
 const s = (f) => ({ behaviorHints: { filename: f } })
@@ -80,4 +80,39 @@ test("curated imax records that can set no flag are reported", () => {
   const r = { scope: "imax", source: "x", verifiedAt: "2026-12-01" }
   const out = curatedImaxReport({ tt0000001: r, tt0000002: r, tt0000003: r }, Date.parse("2026-12-16"), { tt0000002: { quality: "HD" }, tt0000003: { quality: "4K" } })
   assert.deepEqual(out, { tt0000001: "not-in-snapshot", tt0000002: "below-fhd" })
+})
+
+test("offersEvidence: plain HDR counts as hdr", () => {
+  assert.deepEqual(offersEvidence([{ presentationType: "_4K", videoTechnology: ["HDR"] }]), { q4k: true, f: ["hdr"] })
+})
+
+const jwNode = (imdbId, type, video = []) => ({ node: { content: { externalIds: { imdbId } }, offers: [{ presentationType: type, videoTechnology: video, audioTechnology: [] }] } })
+
+test("lookupOffers: matches by IMDb id, merges countries, quotes titles", async () => {
+  const bodies = []
+  const f = async (_url, init) => {
+    const b = JSON.parse(init.body)
+    bodies.push(b)
+    const us = b.variables.country === "US"
+    return new Response(JSON.stringify({ data: {
+      t0: { edges: [jwNode("tt9999999", "_4K"), jwNode("tt0000001", us ? "_4K" : "HD", ["HDR"])] },
+      t1: { edges: [jwNode("tt9999999", "_4K")] }, // namesake only
+    } }))
+  }
+  const r = await lookupOffers(f, [{ id: "tt0000001", title: 'A "quoted" title' }, { id: "tt0000002", title: "B" }], () => {})
+  assert.equal(bodies.length, 3)
+  assert.ok(bodies[0].query.includes('searchQuery:"A \\"quoted\\" title"'))
+  assert.deepEqual([...r.keys()], ["tt0000001"])
+  assert.deepEqual([r.get("tt0000001").q4k, [...r.get("tt0000001").f], [...r.get("tt0000001").c]], [true, ["hdr"], ["US"]])
+})
+
+test("lookupOffers: a failed request stops it and drops the incomplete batch", async () => {
+  const titles = Array.from({ length: 60 }, (_, i) => ({ id: `tt${String(i).padStart(7, "0")}`, title: `T${i}` }))
+  let n = 0
+  const f = async () => (++n === 5 ? new Response("x", { status: 429 }) : new Response(JSON.stringify({ data: { t0: { edges: [jwNode("tt0000000", "_4K"), jwNode("tt0000025", "_4K")] } } })))
+  assert.deepEqual([...(await lookupOffers(f, titles, () => {})).keys()], ["tt0000000"])
+  assert.equal(n, 5)
+  assert.equal((await lookupOffers(async () => { throw new Error("down") }, titles, () => {})).size, 0)
+  assert.equal((await lookupOffers(f, titles, () => {}, () => true)).size, 0) // out of time: nothing asked
+  assert.equal(n, 5)
 })
