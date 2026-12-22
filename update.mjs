@@ -20,7 +20,7 @@
 // made so far (S01E01 included if the block hit the second sample) and leaves
 // unprocessed issues open. No raw responses, links or hashes are stored.
 import { buildManifest } from "./snapshot-tools.mjs"
-import { claimStatus, collectEvidence, evidenceRecord, gateObservation, nextQuality } from "./evidence.mjs"
+import { claimStatus, collectEvidence, evidenceRecord, gateObservation, jwFresh, nextQuality } from "./evidence.mjs"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -28,7 +28,7 @@ import {
   CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, isDue, classifyFindResult, isExpired, isWaitingDue,
   applyCuratedImax, lastAiredSeason, minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "./lib.mjs"
-import { fetchCharts } from "./charts.mjs"
+import { fetchCharts, lookupOffers } from "./charts.mjs"
 
 const TORRENTIO = "https://torrentio.strem.fun"
 const TMDB = "https://api.themoviedb.org/3"
@@ -43,6 +43,8 @@ const DAY = 86400000
 const TIME_BUDGET_MIN = 45
 const RUNS_KEPT = 200 // run history in state.json, for the enforce decision
 const MAP_TTL_MONTHS = 6
+const JW_LOOKUP_MAX = 300 // titles per run
+const JW_RETRY_DAYS = 7 // a title without 4K offers is looked up again after this
 
 const readJson = (file, fallback) => {
   try { return JSON.parse(fs.readFileSync(file, "utf8")) } catch { return fallback }
@@ -260,13 +262,41 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
     }
     log(`charts: ${chartIds.length} titles due`)
   }
-  const queue = buildQueue({
+  let queue = buildQueue({
     issueIds: issueIds.filter(inMedia), waitingIds: waitingIds.filter(inMedia),
     priorityIds: waitingOnly || chartsOnly ? [] : priorityIds(specs, provenance, now).filter(inMedia), strictIds: waitingOnly || chartsOnly ? [] : strictIds(specs, provenance).filter(inMedia),
     chartIds, discoveryIds, known: waitingOnly ? new Set() : new Set([...known].filter((id) => inMedia(id) && !(chartsOnly && specs[id].quality === "4K"))), checked: state.checked, skip: state.skip, caps,
     due: (id) => isDue(specs[id], state.checked[id], now),
   })
   log(`queue: ${queue.length} (issues ${issueIds.length}, waiting ${waitingIds.length}, discovery ${discoveryIds.length}, via ${[...new Set(queue.map((q) => q.via))].join("/")})`)
+
+  // 2c. JustWatch offers of the queued titles, in bulk: independent evidence for titles outside the charts. Best effort.
+  if (!dryRun) {
+    const late = () => clock() >= deadline
+    const wanted = queue.slice(0, Math.min(budget, JW_LOOKUP_MAX)).map((q) => q.id).filter((id) => {
+      const jw = provenance[id]?.jw
+      return !jwSeen.has(id) && !(jwFresh(jw, now) && (jw.q4k || now - Date.parse(jw.at) < JW_RETRY_DAYS * DAY))
+    })
+    const titles = []
+    for (let i = 0; i < wanted.length && !late(); i += TMDB_BATCH) {
+      titles.push(...(await Promise.all(wanted.slice(i, i + TMDB_BATCH).map(async (id) => {
+        const kind = mediaOf(id)
+        const tmdbId = /^s\d*:(\d+)/.exec(state.map[id] ?? "")?.[1]
+        const at = kind === "movie" ? `find/${id}?external_source=imdb_id&` : kind === "tv" && tmdbId ? `tv/${tmdbId}?` : null
+        if (!at) return null
+        try {
+          const res = await get(fetchImpl, `${TMDB}/${at}api_key=${encodeURIComponent(key)}`)
+          const body = res.ok ? await res.json() : null
+          const title = body?.movie_results?.[0]?.title ?? body?.name
+          return title ? { id, title } : null
+        } catch { return null }
+      }))).filter(Boolean))
+    }
+    if (titles.length) for (const [id, j] of await lookupOffers(fetchImpl, titles, log, late)) jwSeen.set(id, j)
+    // A waiting title already sold in 4K goes first, in case the run is cut short.
+    const waiting = queue.filter((q) => q.via === "waiting").sort((a, b) => Number(jwSeen.get(b.id)?.q4k ?? false) - Number(jwSeen.get(a.id)?.q4k ?? false))
+    queue = queue.map((q) => (q.via === "waiting" ? waiting.shift() : q))
+  }
 
   // A block (429 or Retry-After) is waited out and the same request sent again.
   let pauses = 0

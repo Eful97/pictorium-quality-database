@@ -26,7 +26,7 @@ function jwQuery(types, withOffers = true) {
   return `query Charts($country:Country!){${fields.join(" ")}}`
 }
 
-const JW_TECH = { DOLBY_VISION: "dv", HDR10: "hdr", HDR10_PLUS: "hdr10plus", DOLBY_ATMOS: "atmos" }
+const JW_TECH = { DOLBY_VISION: "dv", HDR: "hdr", HDR10: "hdr", HDR10_PLUS: "hdr10plus", DOLBY_ATMOS: "atmos" }
 
 /** Independent evidence from JustWatch offers: 4K availability and the formats declared by 4K offers only. */
 export function offersEvidence(offers) {
@@ -84,4 +84,51 @@ export async function fetchCharts(fetchImpl, types, log) {
   }
   log(`charts: jw ${jw} entries, fp ${fp} entries, ${failed} failed requests`)
   return out
+}
+
+const LOOKUP_COUNTRIES = ["US", "IT", "GB"]
+const LOOKUP_BATCH = 25 // titles per GraphQL request
+
+/**
+ * Offers of given titles (`[{id, title}]`), 25 per request and country: Map of IMDb id -> { q4k, f:Set, c:Set }.
+ * JustWatch searches by title only, so a result counts only when its IMDb id matches; titles not found are left
+ * out. Never throws. The first failed request ends the lookup (JustWatch sometimes refuses a whole run), and a
+ * batch counts only once every country answered.
+ */
+export async function lookupOffers(fetchImpl, titles, log, expired = () => false) {
+  const found = new Map()
+  let asked = 0
+  let failed = false
+  for (let i = 0; i < titles.length && !failed && !expired(); i += LOOKUP_BATCH) {
+    const batch = titles.slice(i, i + LOOKUP_BATCH)
+    const fields = batch.map(({ title }, n) => `t${n}:popularTitles(country:$country,first:5,filter:{searchQuery:${JSON.stringify(title)}}){edges{node{content(country:$country,language:"en"){externalIds{imdbId}} offers(country:$country,platform:WEB){presentationType videoTechnology audioTechnology}}}}`)
+    const seen = new Map()
+    for (const country of LOOKUP_COUNTRIES) {
+      let data = null
+      try {
+        const res = await fetchImpl(JW_API, {
+          method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(15000),
+          body: JSON.stringify({ query: `query Lookup($country:Country!){${fields.join(" ")}}`, variables: { country } }),
+        })
+        const body = res.ok ? await res.json() : null
+        if (!body?.errors) data = body?.data
+      } catch { /* handled below */ }
+      if (!data) { failed = true; break }
+      batch.forEach(({ id }, n) => {
+        const node = data[`t${n}`]?.edges?.find((e) => e?.node?.content?.externalIds?.imdbId === id)?.node
+        if (!node) return
+        const { q4k, f } = offersEvidence(node.offers)
+        const j = seen.get(id) ?? { q4k: false, f: new Set(), c: new Set() }
+        j.q4k ||= q4k
+        for (const x of f) j.f.add(x)
+        if (q4k) j.c.add(country)
+        seen.set(id, j)
+      })
+    }
+    if (failed) break
+    asked += batch.length
+    for (const [id, j] of seen) found.set(id, j)
+  }
+  log(`justwatch lookup: ${asked}/${titles.length} titles asked, ${found.size} found, ${[...found.values()].filter((j) => j.q4k).length} with 4K offers${failed ? ", stopped on a failed request" : ""}`)
+  return found
 }
