@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       max_titles:
-        description: "Stop after this many requests (about 3 s each, a series can take 2; no new title is started after 45 minutes). Scheduled runs use 400"
+        description: "Stop after this many requests (about 3 s each, a series can take 2; no new title is started after 45 minutes). Scheduled runs use 200"
         type: string
         default: "1000"
 
@@ -57,7 +57,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
           WAITING_ONLY: "1"
-          MAX_REQUESTS: ${{ inputs.max_titles || '400' }}
+          MAX_REQUESTS: ${{ inputs.max_titles || '200' }}
         run: node update.mjs
       - name: Validate snapshot before commit
         if: ${{ !inputs.dry_run }}
