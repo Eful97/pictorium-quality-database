@@ -14,7 +14,7 @@
 // issues, waiting list and a few titles still below 4K).
 // TIME_BUDGET_MIN=n (default 45): past it no new title is started and the
 // progress is written, so the 60 minute job timeout never discards a run.
-// Torrentio is queried serially (>= 2200 ms apart, wider after each block);
+// Torrentio is queried serially (>= 3000 ms apart, wider after each block);
 // 429/Retry-After pauses and retries, at most 3 times per run and never past the
 // time budget; after that, or on 401/403, it stops the run, keeps the progress
 // made so far (S01E01 included if the block hit the second sample) and leaves
@@ -32,7 +32,7 @@ import { fetchCharts } from "./charts.mjs"
 
 const TORRENTIO = "https://torrentio.strem.fun"
 const TMDB = "https://api.themoviedb.org/3"
-const SPACING_MS = 2200
+const SPACING_MS = 3000
 const PAUSES_MS = [180000, 300000, 600000] // one per block met in a run
 const MAX_PAUSE_MS = 600000 // a longer Retry-After stops the run instead
 const TMDB_BATCH = 8
