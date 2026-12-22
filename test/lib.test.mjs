@@ -2,7 +2,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {
-  admitNew, applyStats, statsBlock, buildNewEntry, buildQueue, classifyFindResult, isExpired, observeTitle, overwriteEntry,
+  admitNew, applyStats, statsBlock, buildNewEntry, buildQueue, classifyFindResult, isExpired, isWaitingDue, observeTitle, overwriteEntry,
   lastAiredSeason, minReleasesFor, parseIssueTitleId, parseTorrentioRecord, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "../lib.mjs"
 
@@ -254,4 +254,23 @@ test("explicit cinema token wins over a source tag; ambiguous words stay exempt"
 test("a clean filename is not discarded because an addon tag looks like cinema", () => {
   const p = parseTorrentioRecord({ name: "Torrentio\n1080p TS", title: "Movie.2026.1080p.WEB-DL\n👤 12", behaviorHints: { filename: "Movie.2026.1080p.WEB-DL.mkv" } })
   assert.equal(p.quality, "FHD")
+})
+
+test("isWaitingDue: recent or unknown year daily, older ones weekly and spread by id", () => {
+  const DAY = 86400000
+  const now = Date.parse("2026-12-23T12:00:00Z")
+  const ago = (n, from = now) => new Date(from - n * DAY).toISOString().slice(0, 10)
+  assert.equal(isWaitingDue("tt0000001", 2026, ago(1), now), true)
+  assert.equal(isWaitingDue("tt0000001", 2025, ago(1), now), true)
+  assert.equal(isWaitingDue("tt0000001", NaN, ago(1), now), true)
+  assert.equal(isWaitingDue("tt0000001", 2026, ago(0), now), false)
+  assert.equal(isWaitingDue("tt0000001", 1955, undefined, now), true)
+  assert.equal(isWaitingDue("tt0000001", 2024, ago(8), now), true) // missed its turn
+  // Seven consecutive ids checked yesterday: exactly one is due on each of the next seven days.
+  const ids = [1, 2, 3, 4, 5, 6, 7].map((n) => `tt000000${n}`)
+  const turns = ids.map((id) => [0, 1, 2, 3, 4, 5, 6].filter((d) => isWaitingDue(id, 2024, ago(1), now + d * DAY)))
+  assert.deepEqual(turns.map((t) => t.length), [1, 1, 1, 1, 1, 1, 1])
+  assert.equal(new Set(turns.flat()).size, 7)
+  // Checked today: not again today, even on its turn.
+  assert.ok(ids.every((id) => !isWaitingDue(id, 2024, ago(0), now)))
 })

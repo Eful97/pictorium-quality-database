@@ -443,3 +443,20 @@ test("time budget: a pause that would pass the deadline is not waited out", asyn
   assert.equal(r.stopped, 429)
   assert.deepEqual(waits, [])
 })
+
+test("waiting-only run skips an old title already checked, not a recent one due today", async () => {
+  const day = (n) => new Date(NOW - n * 86400000).toISOString().slice(0, 10)
+  const old = new Date(NOW).getUTCFullYear() - 5
+  const recent = new Date(NOW).getUTCFullYear()
+  const firstSeen = new Date(NOW - 20 * 86400000).toISOString()
+  const dir = setup({}, {
+    waiting: { tt5000021: { firstSeen }, tt5000022: { firstSeen }, tt5000023: { firstSeen } },
+    checked: { tt5000021: day(0), tt5000022: day(8), tt5000023: day(1) },
+    map: { tt5000021: `m${old}@2612`, tt5000022: `m${old}@2612`, tt5000023: `m${recent}@2612` },
+  })
+  const log = []
+  await run({ ...base, dir, env: { ...base.env, WAITING_ONLY: "1" }, fetchImpl: fakeFetch({ log }) })
+  const asked = log.filter((u) => u.includes("/stream/")).map((u) => u.match(/tt\d+/)[0]).sort()
+  assert.deepEqual(asked, ["tt5000022", "tt5000023"])
+  assert.ok(read(dir, "state.json").waiting.tt5000021) // still waiting, only not asked today
+})

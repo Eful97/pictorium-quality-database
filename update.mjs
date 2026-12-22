@@ -25,7 +25,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
-  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, isDue, classifyFindResult, isExpired,
+  CAPS, IMDB_ID_RE, LEGACY_ID_LIMIT, applyStats, statsBlock, admitNew, buildNewEntry, buildQueue, isDue, classifyFindResult, isExpired, isWaitingDue,
   applyCuratedImax, lastAiredSeason, minReleasesFor, observeTitle, overwriteEntry, parseIssueTitleId, priorityIds, releaseYear, selectCandidate, shouldStopOnHttpStatus, strictIds,
 } from "./lib.mjs"
 import { fetchCharts } from "./charts.mjs"
@@ -195,7 +195,7 @@ export async function run({ dir, env = process.env, fetchImpl = fetch, now = Dat
   // 2. Discovery + queue.
   const waitingIds = Object.keys(state.waiting).filter((id) => {
     if (isExpired(state.waiting[id], now)) { delete state.waiting[id]; state.expired[id] = nowIso.slice(0, 10); dirty = true; return false }
-    return true
+    return isWaitingDue(id, Number(/^[ms](\d{4})/.exec(state.map[id] ?? "")?.[1]), state.checked[id], now)
   })
   const known = new Set(Object.keys(specs))
   const discoveryIds = []
