@@ -13,6 +13,7 @@ export const FORMAT_ORDER = ["dv", "hdr", "hdr10plus", "atmos"]
 export const ALLOWED_MERGE_FORMATS = ["dv", "hdr", "hdr10plus", "atmos"]
 export const KNOWN_QUALITIES = ["4K", "FHD", "HD", "SD"]
 export const WAITING_TTL_DAYS = 56
+export const WAITING_OLD_DAYS = 7 // recheck interval of waiting titles from before last year
 export const RECENT_WEEKS = 12
 export const CAPS = { issues: 30, waiting: 40, priority: 40, strict: 80, chart: 200, discovery: 100, refresh: 100 }
 // Films released before this year are classic titles: dv/hdr/hdr10plus/atmos
@@ -326,6 +327,20 @@ export function isDue(entry, checkedOn, now) {
   const hdr = entry?.formats?.some((f) => f === "hdr" || f === "hdr10plus" || f === "dv")
   const days = entry?.quality !== "4K" ? 1 : hdr ? SETTLED_DAYS : PLAIN_4K_DAYS
   return now - last >= days * 86400000
+}
+
+/**
+ * Waiting titles: a recent one can be released any day, so it is due once a day (UTC). One from before last year
+ * rarely gets a release any more: once a week, on a weekday picked from its id so they never come due all
+ * together; a missed turn is made up the next day. Unknown year: as recent. Never checked: due.
+ */
+export function isWaitingDue(id, year, checkedOn, now) {
+  const last = Date.parse(checkedOn)
+  if (!Number.isFinite(last)) return true
+  const today = Math.floor(now / 86400000)
+  const age = today - Math.floor(last / 86400000)
+  if (!year || year >= new Date(now).getUTCFullYear() - 1) return age > 0
+  return age > WAITING_OLD_DAYS || (age > 0 && (today + Number(id.slice(2))) % WAITING_OLD_DAYS === 0)
 }
 
 export function isExpired(entry, now) {
