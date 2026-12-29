@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "snapshot": "av-specs.json",
-  "sha256": "7f4daf02cc48b404ad05ab1088fceaa477f3e95a3ef1f314460c84510326f147",
-  "bytes": 833801,
+  "sha256": "13fa39d5d10832693a333cc3bb4d74f309a1ce28a15a22f19eb43bca12ffbbc2",
+  "bytes": 833888,
   "counts": {
-    "titles": 17090,
+    "titles": 17092,
     "quality": {
-      "4K": 7987,
+      "4K": 7988,
       "FHD": 8608,
-      "HD": 299,
+      "HD": 300,
       "SD": 196
     },
     "formats": {
@@ -19,5 +19,5 @@
       "imax": 54
     }
   },
-  "generatedAt": "2026-12-29T10:55:34.280Z"
+  "generatedAt": "2026-12-29T14:00:16.012Z"
 }
