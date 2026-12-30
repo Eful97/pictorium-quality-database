@@ -10601,7 +10601,7 @@
 "tt11318602":{"quality":"4K","formats":[]},
 "tt7636244":{"quality":"4K","formats":["hdr"]},
 "tt0306274":{"quality":"FHD","formats":[]},
-"tt14490706":{"quality":"FHD","formats":["atmos"]},
+"tt14490706":{"quality":"4K","formats":["atmos","dv","hdr"]},
 "tt0118298":{"quality":"4K","formats":["hdr"]},
 "tt0387199":{"quality":"FHD","formats":[]},
 "tt5743796":{"quality":"4K","formats":["dv","hdr"]},
@@ -17164,5 +17164,14 @@
 "tt12229188":{"quality":"FHD","formats":[]},
 "tt0816545":{"quality":"FHD","formats":[]},
 "tt1106860":{"quality":"FHD","formats":[]},
-"tt14372240":{"quality":"4K","formats":["hdr"]}
+"tt14372240":{"quality":"4K","formats":["hdr"]},
+"tt52775411":{"quality":"4K","formats":[]},
+"tt21092364":{"quality":"FHD","formats":[]},
+"tt1473275":{"quality":"HD","formats":[]},
+"tt14170016":{"quality":"FHD","formats":[]},
+"tt15660128":{"quality":"FHD","formats":[]},
+"tt39013436":{"quality":"FHD","formats":[]},
+"tt23876278":{"quality":"FHD","formats":[]},
+"tt12106710":{"quality":"FHD","formats":[]},
+"tt36935784":{"quality":"4K","formats":["dv","atmos"]}
 }
