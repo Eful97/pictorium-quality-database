@@ -55,9 +55,9 @@ If you changed the data, say so.
 
 Every checked title gets a compact `ev` record in `provenance.json`: distinct releases per quality and per format (names are not stored) and a status, `confirmed` or `provisional`. Confirmed means at least 2 distinct 4K releases (2 per format), or fresh JustWatch offers that agree (4K offers only, valid 90 days, countries and platforms recorded in `jw`; best effort on an unofficial endpoint, never fatal).
 
-By default this is **shadow mode**: it only records, the snapshot is unchanged. With `ENFORCE_EVIDENCE=1` a NEW 4K upgrade or NEW format needs confirmation (a title with a single unconfirmed 4K release falls back to its best lower quality, or waits), and a stored quality is lowered only after 3 consecutive lower observations (`qmiss`, reason `downgrade` in `previous`). Stored badges are never removed by the confirmation rule itself: cleaning old badges is a separate, reviewed data change. Check `node snapshot-tools.mjs report` (confirmed/provisional counts) before turning enforce on.
+Enforce mode is on in the update workflows (`ENFORCE_EVIDENCE=1`, since 2026-12-30): a NEW 4K upgrade or NEW format needs confirmation (a title with a single unconfirmed 4K release falls back to its best lower quality, or waits), and a stored quality is lowered only after 3 consecutive lower observations (`qmiss`, reason `downgrade` in `previous`). Stored badges are never removed by the confirmation rule itself: cleaning old badges is a separate, reviewed data change. To go back to shadow mode, remove `ENFORCE_EVIDENCE` from the four update workflows.
 
-**When to turn enforce on** (fixed before looking at the numbers): after 4 weeks of shadow data or 2,000 observed titles, whichever comes first (not before 2 weeks), with a stable share of provisional claims and a manual check of 20 provisional titles. Stored badges are not cleaned retroactively.
+The activation criterion fixed before looking at the numbers was met on 2026-12-30: shadow data since 2026-12-16, 5,299 observed titles, 579 provisional claims (11.0%), and a manual check of 20 provisional titles (6 likely true, 11 likely false, 3 unverifiable). Stored badges are not cleaned retroactively.
 
 ## IMAX
 

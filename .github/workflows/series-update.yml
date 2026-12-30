@@ -50,6 +50,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
+          ENFORCE_EVIDENCE: "1"
         run: node update.mjs --dry-run
       - name: Update
         id: update
@@ -58,6 +59,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: tv
+          ENFORCE_EVIDENCE: "1"
           CHARTS_ONLY: ${{ (github.event.schedule == '37 1 2 * *' || inputs.full_run) && '0' || '1' }}
         run: node update.mjs
       - name: Validate snapshot before commit

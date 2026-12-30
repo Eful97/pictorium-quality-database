@@ -47,6 +47,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: movie
+          ENFORCE_EVIDENCE: "1"
           WAITING_ONLY: "1"
         run: node update.mjs --dry-run
       - name: Update
@@ -56,6 +57,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA: movie
+          ENFORCE_EVIDENCE: "1"
           WAITING_ONLY: "1"
           MAX_REQUESTS: ${{ inputs.max_titles || '400' }}
         run: node update.mjs
