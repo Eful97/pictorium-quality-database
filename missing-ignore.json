@@ -1,1 +1,6 @@
-{}
+{
+  "tt0167258": "Removed from snapshot 2026-12-30: published as 4K but TMDB cannot classify the id (state.skip=unknown), so it was never re-verified. Kept in state.skip and here so it does not re-enter.",
+  "tt10638622": "Removed from snapshot 2026-12-30: published as 4K but TMDB cannot classify the id (state.skip=unknown), so it was never re-verified. Kept in state.skip and here so it does not re-enter.",
+  "tt12439741": "Removed from snapshot 2026-12-30: published as 4K but TMDB cannot classify the id (state.skip=unknown), so it was never re-verified. Kept in state.skip and here so it does not re-enter.",
+  "tt3044887": "Removed from snapshot 2026-12-30: published as 4K but TMDB cannot classify the id (state.skip=unknown), so it was never re-verified. Kept in state.skip and here so it does not re-enter."
+}
