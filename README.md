@@ -6,9 +6,9 @@ A free, open database of video and audio quality for movies: **4K / Full HD / HD
 
 <!-- stats:start -->
 ### Movies
-- Total: 11724
-- 4K: 6413
-- Full HD: 5226
+- Total: 11740
+- 4K: 6416
+- Full HD: 5239
 - HD: 40
 - SD: 45
 - Waiting: 217
