@@ -34694,6 +34694,20 @@
         "confirmed": 14,
         "provisional": 5
       }
+    },
+    {
+      "at": "2027-01-01T09:13:24.657Z",
+      "media": "movie",
+      "waitingOnly": true,
+      "sec": 0,
+      "requests": 0,
+      "pauses": 0,
+      "blocked": 0,
+      "secondSampleFailed": 0,
+      "newClaims": {
+        "confirmed": 0,
+        "provisional": 0
+      }
     }
   ]
 }
